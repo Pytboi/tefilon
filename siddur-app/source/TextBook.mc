@@ -91,6 +91,20 @@ class TextBook {
         return next < _lineCount ? next : lineIndex;
     }
 
+    function previousSubheadingBefore(lineIndex as Number) as Number {
+        var heading = lastBefore(headingLines, lineIndex);
+        var subheading = lastBefore(_subheadingLines, lineIndex);
+        return heading > subheading ? heading : subheading;
+    }
+
+    private function lastBefore(lines as Array, lineIndex as Number) as Number {
+        var found = -1;
+        for (var i = 0; i < lines.size() && (lines[i] as Number) < lineIndex; i++) {
+            found = lines[i] as Number;
+        }
+        return found < 0 ? lineIndex : found;
+    }
+
     private function firstAfter(lines as Array, lineIndex as Number, fallback as Number) as Number {
         for (var i = 0; i < lines.size(); i++) {
             if (lines[i] > lineIndex) {

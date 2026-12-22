@@ -99,6 +99,10 @@ class ReaderView extends WatchUi.View {
         jumpTo(book.nextSubheadingAfter(line));
     }
 
+    function jumpToPreviousSubheadingFrom(line as Number) as Void {
+        jumpTo(book.previousSubheadingBefore(line));
+    }
+
     function setMode(newMode as Number) as Void {
         mode = newMode;
         stopAuto();
