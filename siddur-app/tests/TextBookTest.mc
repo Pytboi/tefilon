@@ -195,3 +195,38 @@ function theMarkOfALineIsNotPartOfItsText(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(HebrewPainter.textOf(""), "", "an empty line");
     return true;
 }
+
+const BOUNDARY_PAGE_LINES = 8;
+
+function linesAround(book as TextBook, first as Number, last as Number, step as Number) as Array {
+    var lines = [];
+    for (var top = first; top != last + step; top += step) {
+        for (var offset = 0; offset < BOUNDARY_PAGE_LINES; offset++) {
+            lines.add(book.line(top + offset));
+        }
+    }
+    return lines;
+}
+
+(:test)
+function pagesCrossingAChunkBoundaryShowTheSameLinesGoingDownAndUp(logger as Test.Logger) as Boolean {
+    var size = Shac.chunkSize();
+    var scrolled = linesAround(shacharitFor(PrayerFlags.SUNDAY), size - 12, size + 12, 1);
+    var scrolledBack = linesAround(shacharitFor(PrayerFlags.SUNDAY), size + 12, size - 12, -1);
+    var reference = [];
+    for (var top = size - 12; top <= size + 12; top++) {
+        reference.addAll(linesAround(shacharitFor(PrayerFlags.SUNDAY), top, top, 1));
+    }
+    Test.assertEqualMessage(scrolled.size(), reference.size(), "downwards count");
+    for (var i = 0; i < reference.size(); i++) {
+        Test.assertEqualMessage(scrolled[i], reference[i], "downwards line " + i);
+    }
+    var reversed = [];
+    for (var top = size + 12; top >= size - 12; top--) {
+        reversed.addAll(linesAround(shacharitFor(PrayerFlags.SUNDAY), top, top, 1));
+    }
+    for (var i = 0; i < reversed.size(); i++) {
+        Test.assertEqualMessage(scrolledBack[i], reversed[i], "upwards line " + i);
+    }
+    return true;
+}

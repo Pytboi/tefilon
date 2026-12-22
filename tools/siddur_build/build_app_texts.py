@@ -1,3 +1,4 @@
+import base64
 import functools
 import json
 import pathlib
@@ -137,17 +138,29 @@ def metrics_table(glyphs):
     advance = [glyphs[c].xadvance if c in glyphs else 0 for c in codes]
     ink_left = [glyphs[c].xoffset if c in glyphs else 0 for c in codes]
     ink_width = [glyphs[c].bitmap.width if c in glyphs else 0 for c in codes]
-    return f"[{advance}, {ink_left}, {ink_width}]"
+    rows = [base64.b64encode(bytes(row)).decode("ascii") for row in (advance, ink_left, ink_width)]
+    return "[" + ", ".join(f'"{row}"' for row in rows) + "]"
 
 
 def glyph_metrics_source(small, regular, prayer, large):
     return "\n".join([
+        "import Toybox.Lang;",
+        "import Toybox.StringUtil;",
+        "",
         "module GlyphMetrics {",
         f"    const FIRST_CODE = {FIRST_CODE};",
-        f"    const REGULAR = {metrics_table(regular)};",
-        f"    const SMALL = {metrics_table(small)};",
-        f"    const PRAYER = {metrics_table(prayer)};",
-        f"    const LARGE = {metrics_table(large)};",
+        f"    const REGULAR_ROWS = {metrics_table(regular)};",
+        f"    const SMALL_ROWS = {metrics_table(small)};",
+        f"    const PRAYER_ROWS = {metrics_table(prayer)};",
+        f"    const LARGE_ROWS = {metrics_table(large)};",
+        "    function regular() as Array { return decode(REGULAR_ROWS); }",
+        "    function small() as Array { return decode(SMALL_ROWS); }",
+        "    function prayer() as Array { return decode(PRAYER_ROWS); }",
+        "    function large() as Array { return decode(LARGE_ROWS); }",
+        "    function decode(rows as Array) as Array {",
+        "        var options = {:fromRepresentation => StringUtil.REPRESENTATION_STRING_BASE64, :toRepresentation => StringUtil.REPRESENTATION_BYTE_ARRAY};",
+        "        return [StringUtil.convertEncodedString(rows[0], options), StringUtil.convertEncodedString(rows[1], options), StringUtil.convertEncodedString(rows[2], options)];",
+        "    }",
         "}",
         "",
     ])
@@ -343,7 +356,7 @@ def emit_text(name, sections, measure, registry, lines_per_chunk=LINES_PER_CHUNK
     parts = siddur_build.text_resources.chunks(stored, lines_per_chunk)
     _remove_chunks_from(name, len(parts))
     for index, part in enumerate(parts):
-        (RESOURCES / "text" / f"{name}_{index}.json").write_text(siddur_build.text_resources.chunk_json(part), encoding="ascii")
+        (RESOURCES / "text" / f"{name}_{index}.json").write_text(siddur_build.text_resources.packed_chunk_json(part), encoding="ascii")
     _write_table(name, siddur_build.text_resources.SUBHEADINGS_PART, siddur_build.text_resources.subheading_lines(lines))
     _write_table(name, siddur_build.text_resources.VISIBILITY_PART, siddur_build.text_resources.visibility_runs(lines))
     visual_headings = [(line, siddur_build.text_resources.stored_line(title)) for line, title in headings]
@@ -397,6 +410,7 @@ def main():
         "zoh": emit_text("zoh", zohar_sections(), regular, registry, BIG_BOOK_LINES_PER_CHUNK),
     }
     (GENERATED / "Conditions.mc").write_text(registry.monkey_c_source(), encoding="utf-8")
+    (RESOURCES / "text" / "conditions.json").write_text(registry.masks_json(), encoding="ascii")
     (RESOURCES / "text.xml").write_text(siddur_build.text_resources.resources_xml(counts), encoding="utf-8")
     print(counts, "text width", text_width())
 

@@ -22,8 +22,8 @@ class ListPickerView extends WatchUi.View {
     }
 
     function onLayout(dc as Graphics.Dc) as Void {
-        _font = WatchUi.loadResource(Rez.Fonts.hebrew_large);
-        _smallFont = WatchUi.loadResource(Rez.Fonts.hebrew_small);
+        _font = Fonts.large();
+        _smallFont = Fonts.small();
     }
 
     function setTitles(titles as Array) as Void {
@@ -54,7 +54,7 @@ class ListPickerView extends WatchUi.View {
         }
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < subtitles.size(); i++) {
-            HebrewPainter.drawCentered(dc, _smallFont, GlyphMetrics.SMALL, subtitles[i] as String, SUBTITLE_Y + i * SUBTITLE_HEIGHT);
+            HebrewPainter.drawCentered(dc, _smallFont, Fonts.smallMetrics(), subtitles[i] as String, SUBTITLE_Y + i * SUBTITLE_HEIGHT);
         }
     }
 
@@ -63,7 +63,7 @@ class ListPickerView extends WatchUi.View {
             return;
         }
         dc.setColor(index == selected ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        HebrewPainter.drawCentered(dc, _font, GlyphMetrics.LARGE, _titles[index], y);
+        HebrewPainter.drawCentered(dc, _font, Fonts.largeMetrics(), _titles[index], y);
     }
 }
 

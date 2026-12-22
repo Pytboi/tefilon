@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 import siddur_build.day_conditions
@@ -34,16 +36,20 @@ def test_tag_is_a_marker_followed_by_two_printable_characters():
     assert registry.tag_for(siddur_build.day_conditions.condition(all=["CHANUKAH"])) == "~!\""
 
 
-def test_monkey_c_source_lists_masks_in_tag_order_and_flag_bits():
+def test_masks_json_lists_masks_in_tag_order():
     registry = siddur_build.day_conditions.ConditionRegistry()
     registry.tag_for(siddur_build.day_conditions.condition(all=["MORID_HATAL"]))
     registry.tag_for(siddur_build.day_conditions.condition(none=["MORID_HATAL"], any=["PURIM"]))
+    assert json.loads(registry.masks_json()) == [[1, 0], [0, 64], [0, 1], [0, 0]]
+
+
+def test_monkey_c_source_lists_only_the_flag_bits():
+    registry = siddur_build.day_conditions.ConditionRegistry()
+    registry.tag_for(siddur_build.day_conditions.condition(all=["MORID_HATAL"]))
     source = registry.monkey_c_source()
-    assert "const ALL = [1, 0];" in source
-    assert "const ANY = [0, 64];" in source
-    assert "const NONE = [0, 1];" in source
     assert "const MORID_HATAL = 1;" in source
     assert "const ROSH_CHODESH = 4;" in source
+    assert "const ALL" not in source
 
 
 def test_both_conditions_must_hold_so_masks_are_merged():

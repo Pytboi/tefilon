@@ -2,6 +2,7 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 class TextBook {
+    const EDGE_LINES = 12;
     var name as String;
     var style as ReaderStyle;
     var visible as VisibleLines;
@@ -13,9 +14,10 @@ class TextBook {
     private var _lineCount as Number;
     private var _chunkSize as Number;
     private var _loadedChunk as Number = -1;
-    private var _lines as Array or Null = null;
-    private var _otherChunk as Number = -1;
-    private var _otherLines as Array or Null = null;
+    private var _text as String or Null = null;
+    private var _starts as Array or Null = null;
+    private var _lastLinesBefore as Array or Null = null;
+    private var _firstLinesAfter as Array or Null = null;
 
     function initialize(bookName as String, chunks as Array, headings as Array, subheadings as Array, visibleLines as VisibleLines, readerStyle as ReaderStyle) {
         name = bookName;
@@ -53,8 +55,21 @@ class TextBook {
         if (index < 0 || index >= _lineCount) {
             return "";
         }
-        loadChunk(index / _chunkSize);
-        return _lines[index % _chunkSize];
+        var chunk = index / _chunkSize;
+        var position = index % _chunkSize;
+        if (chunk == _loadedChunk - 1 && _lastLinesBefore != null && position >= _chunkSize - EDGE_LINES) {
+            return (_lastLinesBefore as Array)[position - (_chunkSize - EDGE_LINES)];
+        }
+        if (chunk == _loadedChunk + 1 && _firstLinesAfter != null && position < EDGE_LINES) {
+            return (_firstLinesAfter as Array)[position];
+        }
+        loadChunk(chunk);
+        return lineAt(position);
+    }
+
+    private function lineAt(position as Number) as String {
+        var starts = _starts as Array;
+        return (_text as String).substring(starts[position] as Number, starts[position + 1] as Number) as String;
     }
 
     function headingIndexAt(lineIndex as Number) as Number {
@@ -85,16 +100,40 @@ class TextBook {
         return fallback;
     }
 
-    // Two chunks stay loaded, so a page that crosses from one to the next does not load both again on every draw.
+    // Only one chunk stays loaded. The lines of the chunk left behind that a page can still show stay as well, so a page that crosses from one chunk to the next does not load them again on every draw.
     private function loadChunk(chunk as Number) as Void {
         if (chunk == _loadedChunk) {
             return;
         }
-        var lines = chunk == _otherChunk ? _otherLines : null;
-        _otherLines = _lines;
-        _otherChunk = _loadedChunk;
-        _lines = lines != null ? lines : WatchUi.loadResource(_chunkIds[chunk]) as Array;
+        keepEdgeOfTheChunkLeft(chunk);
+        _text = null;
+        _starts = null;
+        var loaded = WatchUi.loadResource(_chunkIds[chunk]) as Array;
+        _text = loaded[0] as String;
+        _starts = loaded[1] as Array;
         _loadedChunk = chunk;
+    }
+
+    private function keepEdgeOfTheChunkLeft(next as Number) as Void {
+        _lastLinesBefore = null;
+        _firstLinesAfter = null;
+        if (_starts == null) {
+            return;
+        }
+        var count = (_starts as Array).size() - 1;
+        if (next == _loadedChunk + 1 && count >= EDGE_LINES) {
+            _lastLinesBefore = linesFrom(count - EDGE_LINES, count);
+        } else if (next == _loadedChunk - 1) {
+            _firstLinesAfter = linesFrom(0, count < EDGE_LINES ? count : EDGE_LINES);
+        }
+    }
+
+    private function linesFrom(first as Number, end as Number) as Array {
+        var lines = [];
+        for (var position = first; position < end; position++) {
+            lines.add(lineAt(position));
+        }
+        return lines;
     }
 }
 

@@ -11,10 +11,10 @@ class ReaderStyle {
     }
 
     static function regular() as ReaderStyle {
-        return new ReaderStyle(Rez.Fonts.hebrew, GlyphMetrics.REGULAR);
+        return new ReaderStyle(Rez.Fonts.hebrew, GlyphMetrics.regular());
     }
 
     static function prayer() as ReaderStyle {
-        return new ReaderStyle(Rez.Fonts.hebrew_prayer, GlyphMetrics.PRAYER);
+        return new ReaderStyle(Rez.Fonts.hebrew_prayer, GlyphMetrics.prayer());
     }
 }

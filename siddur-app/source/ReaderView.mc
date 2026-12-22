@@ -39,8 +39,8 @@ class ReaderView extends WatchUi.View {
 
     function onLayout(dc as Graphics.Dc) as Void {
         _font = WatchUi.loadResource(book.style.fontId);
-        _largeFont = WatchUi.loadResource(Rez.Fonts.hebrew_large);
-        _smallFont = WatchUi.loadResource(Rez.Fonts.hebrew_small);
+        _largeFont = Fonts.large();
+        _smallFont = Fonts.small();
     }
 
     function onShow() as Void {
@@ -139,7 +139,7 @@ class ReaderView extends WatchUi.View {
         var heading = book.headingIndexAt(topLine);
         if (heading >= 0 && book.headingLines[heading] != topLine) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            HebrewPainter.drawCentered(dc, _smallFont, GlyphMetrics.SMALL, book.headingTitles[heading], HEADER_Y);
+            HebrewPainter.drawCentered(dc, _smallFont, Fonts.smallMetrics(), book.headingTitles[heading], HEADER_Y);
         }
     }
 
@@ -167,7 +167,7 @@ class ReaderView extends WatchUi.View {
         var isHeading = HebrewPainter.isHeading(line);
         if (isHeading || HebrewPainter.isSubheading(line)) {
             dc.setColor(isHeading ? Graphics.COLOR_YELLOW : Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
-            HebrewPainter.drawCentered(dc, _largeFont, GlyphMetrics.LARGE, HebrewPainter.textOf(line), y - HEADING_RAISE);
+            HebrewPainter.drawCentered(dc, _largeFont, Fonts.largeMetrics(), HebrewPainter.textOf(line), y - HEADING_RAISE);
         } else {
             dc.setColor(HebrewPainter.isNote(line) ? NOTE_COLOR : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             HebrewPainter.drawRightAligned(dc, _font, book.style.metrics, HebrewPainter.textOf(line), Layout.TEXT_RIGHT, y);
@@ -177,7 +177,7 @@ class ReaderView extends WatchUi.View {
     private function drawFooter(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
         if (mode == ScrollMode.AUTO) {
-            HebrewPainter.drawCentered(dc, _smallFont, GlyphMetrics.SMALL, UiText.AUTO, FOOTER_Y);
+            HebrewPainter.drawCentered(dc, _smallFont, Fonts.smallMetrics(), UiText.AUTO, FOOTER_Y);
         }
         dc.drawText(104, FOOTER_Y + 14, Graphics.FONT_XTINY, book.visible.percentAt(topLine).toString() + "%", Graphics.TEXT_JUSTIFY_CENTER);
     }

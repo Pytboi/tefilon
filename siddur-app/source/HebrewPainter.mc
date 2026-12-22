@@ -99,14 +99,14 @@ module HebrewPainter {
     }
 
     function advance(metrics as Array, code as Number) as Number {
-        return (metrics[0] as Array)[code - GlyphMetrics.FIRST_CODE] as Number;
+        return (metrics[0] as ByteArray)[code - GlyphMetrics.FIRST_CODE] as Number;
     }
 
     function inkLeft(metrics as Array, code as Number) as Number {
-        return (metrics[1] as Array)[code - GlyphMetrics.FIRST_CODE] as Number;
+        return (metrics[1] as ByteArray)[code - GlyphMetrics.FIRST_CODE] as Number;
     }
 
     function inkWidth(metrics as Array, code as Number) as Number {
-        return (metrics[2] as Array)[code - GlyphMetrics.FIRST_CODE] as Number;
+        return (metrics[2] as ByteArray)[code - GlyphMetrics.FIRST_CODE] as Number;
     }
 }

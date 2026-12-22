@@ -61,12 +61,20 @@ def chunks(lines, size):
     return [lines[start:start + size] for start in range(0, len(lines), size)]
 
 
-def chunk_json(lines):
-    return json.dumps(lines, ensure_ascii=True, separators=(",", ":"))
+def chunk_json(table):
+    return json.dumps(table, ensure_ascii=True, separators=(",", ":"))
+
+
+def packed_chunk_json(lines):
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line))
+    return chunk_json(["".join(lines), starts])
 
 
 def resources_xml(chunk_counts):
     entries = [_json_data_entry(name, part) for name, count in chunk_counts.items() for part in [*range(count), SUBHEADINGS_PART, VISIBILITY_PART]]
+    entries.append('    <jsonData id="conditions" filename="text/conditions.json"/>')
     return "<resources>\n" + "\n".join(entries) + "\n</resources>\n"
 
 

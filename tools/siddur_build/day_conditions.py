@@ -1,4 +1,5 @@
 import collections
+import json
 
 Condition = collections.namedtuple("Condition", "all_mask any_mask none_mask omer_day", defaults=(0,))
 
@@ -17,6 +18,7 @@ FLAG_NAMES = [
 SUKKOT_DAY_BITS = ["SUKKOT_DAY_BIT_1", "SUKKOT_DAY_BIT_2", "SUKKOT_DAY_BIT_4"]
 FIRST_COUNTED_SUKKOT_DAY = 2
 
+MASKS_PER_CONDITION = 4
 TAG_MARKER = "~"
 FIRST_TAG_CODE = 33
 TAG_BASE = 94
@@ -89,11 +91,12 @@ class ConditionRegistry:
             self._conditions.append(condition)
         return tag_of(self._conditions.index(condition))
 
+    def masks_json(self):
+        return json.dumps([[condition[index] for condition in self._conditions] for index in range(MASKS_PER_CONDITION)], separators=(",", ":"))
+
     def monkey_c_source(self):
-        masks = [("ALL", 0), ("ANY", 1), ("NONE", 2), ("OMER_DAY", 3)]
-        tables = [f"    const {name} = {[c[index] for c in self._conditions]};" for name, index in masks]
         flags = [f"    const {name} = {bit(name)};" for name in FLAG_NAMES]
-        return "\n".join(["module Conditions {"] + tables + ["}", "", "module PrayerFlags {"] + flags + ["}", ""])
+        return "\n".join(["module PrayerFlags {"] + flags + ["}", ""])
 
 
 def _mask(names):

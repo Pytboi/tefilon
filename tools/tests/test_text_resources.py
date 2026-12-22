@@ -34,14 +34,31 @@ def test_lines_are_split_into_fixed_size_chunks():
     assert chunks == [["1", "2"], ["3", "4"], ["5"]]
 
 
-def test_chunk_file_is_a_json_array_of_lines():
-    assert json.loads(siddur_build.text_resources.chunk_json(["#A", "B\"C"])) == ["#A", "B\"C"]
+def test_chunk_file_holds_one_text_and_the_position_where_each_line_starts():
+    text, starts = json.loads(siddur_build.text_resources.packed_chunk_json(["#A", "B\"C", "D"]))
+    assert text == "#AB\"CD"
+    assert starts == [0, 2, 5, 6]
+
+
+def test_every_line_of_a_chunk_is_found_between_two_positions():
+    lines = ["#A", "B\"C", "", "D"]
+    text, starts = json.loads(siddur_build.text_resources.packed_chunk_json(lines))
+    assert [text[starts[index]:starts[index + 1]] for index in range(len(lines))] == lines
+
+
+def test_a_table_is_written_as_plain_json():
+    assert json.loads(siddur_build.text_resources.chunk_json([[1, 2], [3]])) == [[1, 2], [3]]
 
 
 def test_resource_list_names_every_chunk():
     xml = siddur_build.text_resources.resources_xml({"teh": 2})
     assert '<jsonData id="teh_0" filename="text/teh_0.json"/>' in xml
     assert '<jsonData id="teh_1" filename="text/teh_1.json"/>' in xml
+
+
+def test_resource_list_names_the_conditions_table():
+    xml = siddur_build.text_resources.resources_xml({"teh": 1})
+    assert '<jsonData id="conditions" filename="text/conditions.json"/>' in xml
 
 
 def test_monkey_c_table_lists_chunks_lines_and_headings():

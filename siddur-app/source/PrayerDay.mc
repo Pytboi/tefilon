@@ -1,4 +1,5 @@
 import Toybox.Application;
+import Toybox.WatchUi;
 import Toybox.Lang;
 
 module PrayerDay {
@@ -83,17 +84,19 @@ module DayCondition {
 
     // Every condition is checked once when a book opens. Its lines then only look up the answer.
     function table(flags as Number, omerNight as Number) as Array {
-        var answers = new [Conditions.ALL.size()];
+        var masks = WatchUi.loadResource(Rez.JsonData.conditions) as Array;
+        var required = masks[0] as Array;
+        var answers = new [required.size()];
         for (var id = 0; id < answers.size(); id++) {
-            answers[id] = isMet(id, flags) && isNightMet(Conditions.OMER_DAY[id] as Number, omerNight);
+            answers[id] = isMet(masks, id, flags) && isNightMet((masks[3] as Array)[id] as Number, omerNight);
         }
         return answers;
     }
 
-    function isMet(id as Number, flags as Number) as Boolean {
-        var required = Conditions.ALL[id];
-        var anyOf = Conditions.ANY[id];
-        var forbidden = Conditions.NONE[id];
+    function isMet(masks as Array, id as Number, flags as Number) as Boolean {
+        var required = (masks[0] as Array)[id] as Number;
+        var anyOf = (masks[1] as Array)[id] as Number;
+        var forbidden = (masks[2] as Array)[id] as Number;
         return (flags & required) == required && (anyOf == 0 || (flags & anyOf) != 0) && (flags & forbidden) == 0;
     }
 

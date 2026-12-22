@@ -18,18 +18,18 @@ WIDTH_OF_A_MENU_ROW = 205
 WIDTHS_OF_THE_SUBTITLES = [155, 185]
 
 
-def _table(name):
-    source = (GENERATED / "Conditions.mc").read_text(encoding="utf-8")
-    return json.loads(re.search(rf"const {name} = (\[.*\]);", source).group(1))
+CONDITIONS = [siddur_build.day_conditions.Condition(*masks) for masks in zip(*json.loads((TEXT / "conditions.json").read_text(encoding="ascii")))]
 
 
-CONDITIONS = [siddur_build.day_conditions.Condition(*masks) for masks in zip(_table("ALL"), _table("ANY"), _table("NONE"), _table("OMER_DAY"))]
+def _lines_of_chunk(path):
+    text, starts = json.loads(path.read_text(encoding="ascii"))
+    return [text[starts[index]:starts[index + 1]] for index in range(len(starts) - 1)]
 
 
 def _lines(name):
     source = (GENERATED / f"{name.capitalize()}Text.mc").read_text(encoding="utf-8")
     count = len(re.findall(rf"Rez\.JsonData\.{name}_\d+", source))
-    lines = [line for index in range(count) for line in json.loads((TEXT / f"{name}_{index}.json").read_text(encoding="ascii"))]
+    lines = [line for index in range(count) for line in _lines_of_chunk(TEXT / f"{name}_{index}.json")]
     assert f"return {len(lines)};" in source
     return lines
 

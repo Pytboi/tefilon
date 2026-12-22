@@ -245,4 +245,5 @@
     <jsonData id="zoh_80" filename="text/zoh_80.json"/>
     <jsonData id="zoh_subs" filename="text/zoh_subs.json"/>
     <jsonData id="zoh_runs" filename="text/zoh_runs.json"/>
+    <jsonData id="conditions" filename="text/conditions.json"/>
 </resources>
