@@ -1,0 +1,117 @@
+import json
+
+import siddur_build.conditional_text
+import siddur_build.day_conditions
+import siddur_build.note_markup
+import siddur_build.text_resources
+
+
+def _one_per_code(text):
+    return len(text)
+
+
+def test_sections_become_lines_with_a_heading_line_each():
+    sections = [("A", ["BB CC"]), ("D", ["EE"])]
+    lines, headings = siddur_build.text_resources.lay_out(sections, 5, _one_per_code)
+    assert lines == ["#A", "BB CC", "#D", "EE"]
+    assert headings == [(0, "A"), (2, "D")]
+
+
+def test_section_without_title_adds_no_heading():
+    lines, headings = siddur_build.text_resources.lay_out([(None, ["AA BB"])], 2, _one_per_code)
+    assert lines == ["AA", "BB"]
+    assert headings == []
+
+
+def test_lines_are_stored_in_drawing_order():
+    assert siddur_build.text_resources.stored_line("ZmiMFjN") == "NFjMZmi"
+    assert siddur_build.text_resources.stored_line("#AB CD") == "#DC BA"
+
+
+def test_lines_are_split_into_fixed_size_chunks():
+    chunks = siddur_build.text_resources.chunks(["1", "2", "3", "4", "5"], 2)
+    assert chunks == [["1", "2"], ["3", "4"], ["5"]]
+
+
+def test_chunk_file_is_a_json_array_of_lines():
+    assert json.loads(siddur_build.text_resources.chunk_json(["#A", "B\"C"])) == ["#A", "B\"C"]
+
+
+def test_resource_list_names_every_chunk():
+    xml = siddur_build.text_resources.resources_xml({"teh": 2})
+    assert '<jsonData id="teh_0" filename="text/teh_0.json"/>' in xml
+    assert '<jsonData id="teh_1" filename="text/teh_1.json"/>' in xml
+
+
+def test_monkey_c_table_lists_chunks_lines_and_headings():
+    source = siddur_build.text_resources.monkey_c_table("teh", 2, 7, [(0, "A\"B"), (5, "C")])
+    assert "Rez.JsonData.teh_0, Rez.JsonData.teh_1" in source
+    assert "7" in source
+    assert "[0, 5]" in source
+    assert '"A\\"B"' in source
+
+
+def test_monkey_c_table_imports_the_language_types():
+    assert siddur_build.text_resources.monkey_c_table("teh", 1, 1, []).startswith("import Toybox.Lang;")
+
+
+def test_conditional_paragraph_lines_all_carry_its_tag():
+    paragraph = siddur_build.conditional_text.ConditionalParagraph("AA BB CC", siddur_build.day_conditions.condition(all=["PURIM"]))
+    lines, _ = siddur_build.text_resources.lay_out([(None, [paragraph])], 5, _one_per_code, tag_for=lambda condition: "~7")
+    assert lines == ["~7AA BB", "~7CC"]
+
+
+def test_plain_paragraphs_are_not_tagged_even_when_a_tagger_is_given():
+    lines, _ = siddur_build.text_resources.lay_out([(None, ["AA"])], 5, _one_per_code, tag_for=lambda condition: "~7")
+    assert lines == ["AA"]
+
+
+def test_stored_line_keeps_the_tag_in_front_and_reverses_the_text():
+    assert siddur_build.text_resources.stored_line("~7AB CD") == "~7DC BA"
+
+
+def _tag_by_all_mask(condition):
+    return "~" + str(condition.all_mask)
+
+
+def test_conditional_section_tags_its_heading_and_every_line_of_its_text():
+    only_on_purim = siddur_build.day_conditions.condition(all=["PURIM"])
+    sections = [("T", ["AA"], only_on_purim)]
+    lines, headings = siddur_build.text_resources.lay_out(sections, 5, _one_per_code, tag_for=_tag_by_all_mask)
+    assert lines == ["~64#T", "~64AA"]
+    assert headings == [(0, "T")]
+
+
+def test_a_conditional_paragraph_inside_a_conditional_section_needs_both_conditions():
+    section_condition = siddur_build.day_conditions.condition(any=["PURIM", "CHANUKAH"])
+    paragraph = siddur_build.conditional_text.ConditionalParagraph("AA", siddur_build.day_conditions.condition(all=["MORID_HATAL"]))
+    lines, _ = siddur_build.text_resources.lay_out([("T", [paragraph, "BB"], section_condition)], 5, _one_per_code, tag_for=_tag_by_all_mask)
+    assert lines == ["~0#T", "~1AA", "~0BB"]
+
+
+def test_heading_condition_ids_follow_the_tag_of_each_heading_line():
+    lines = ["~3#A", "x", "#B", "y"]
+    headings = [(0, "A"), (2, "B")]
+    assert siddur_build.text_resources.heading_condition_ids(lines, headings) == [3, -1]
+
+
+def test_monkey_c_table_lists_the_condition_id_of_each_heading():
+    source = siddur_build.text_resources.monkey_c_table("teh", 1, 4, [(0, "A"), (2, "B")], [3, -1])
+    assert "function headingConditions() as Array { return [3, -1]; }" in source
+
+
+def test_monkey_c_table_states_how_many_lines_each_chunk_holds():
+    source = siddur_build.text_resources.monkey_c_table("zoh", 2, 7, [], None, 480)
+    assert "function chunkSize() as Number { return 480; }" in source
+
+
+def test_note_lines_carry_a_kind_marker_after_the_condition_tag():
+    note = siddur_build.conditional_text.ConditionalParagraph("AA", None, siddur_build.note_markup.NOTE)
+    essential = siddur_build.conditional_text.ConditionalParagraph("BB", None, siddur_build.note_markup.ESSENTIAL_NOTE)
+    lines, _ = siddur_build.text_resources.lay_out([(None, [note, essential])], 5, _one_per_code, tag_for=_tag_by_all_mask)
+    assert lines == ["^AA", "*BB"]
+
+
+def test_stored_line_keeps_condition_tag_and_kind_marker_in_front():
+    assert siddur_build.text_resources.stored_line("~3^AB CD") == "~3^DC BA"
+    assert siddur_build.text_resources.stored_line("*AB") == "*BA"

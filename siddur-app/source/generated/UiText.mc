@@ -1,0 +1,37 @@
+module UiText {
+    const TEHILLIM = "NJMJE@";
+    const SHACHARIT = "@JYHZ";
+    const MINCHA = "EHQO";
+    const MUSAF = "TRFO";
+    const ARVIT = "@JBYS";
+    const SHAAT_HADECHAK = "XHDE @SZ";
+    const HEADINGS = "@FY@FL";
+    const SCROLL_LINES = "@FYFZB EMJMC";
+    const SCROLL_PAGES = "NJDFOSB EMJMC";
+    const SCROLL_AUTO = "@JIOFIFA EMJMC";
+    const AUTO = "JIOFIFA";
+    const ZMANIM = "NFJE JQOG";
+    const ZMAN_ALOT = "YHZE @FMS";
+    const ZMAN_NETZ = "EOHE VQE";
+    const ZMAN_SHEMA = "Z\"X POG TFR";
+    const ZMAN_TEFILLA = "EMJU@ POG TFR";
+    const ZMAN_CHATZOT = "@FWH";
+    const ZMAN_MINCHA_GEDOLA = "EMFDC EHQO";
+    const ZMAN_PLAG = "EHQOE CMU";
+    const ZMAN_SHKIA = "ESJXZ";
+    const ZMAN_TZEIT = "NJBLFLE @AW";
+    const SETTINGS = "@FYDCE";
+    const NOTES_SHOWN = "@FCWFO :@FYSE";
+    const NOTES_HIDDEN = "@FY@RFO :@FYSE";
+    const SPEED_SLOW = "@JIJA :@FYJEO";
+    const SPEED_MEDIUM = "@JQFQJB :@FYJEO";
+    const SPEED_FAST = "EYJEO :@FYJEO";
+    const PLACE_ISRAEL = "MAYZJ VYA :NFXO";
+    const PLACE_ABROAD = "VYAM VFH :NFXO";
+    const JERUSALEM_YES = "PL :NJMZFYJ";
+    const JERUSALEM_NO = "AM :NJMZFYJ";
+    const MOURNER_YES = "PL :MBA @JB";
+    const MOURNER_NO = "AM :MBA @JB";
+    const ISRAEL_HALLEL_YES = "PL :@FAOWS MME";
+    const ISRAEL_HALLEL_NO = "AM :@FAOWS MME";
+}

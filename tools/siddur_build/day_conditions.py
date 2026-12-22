@@ -1,0 +1,70 @@
+import collections
+
+Condition = collections.namedtuple("Condition", "all_mask any_mask none_mask")
+
+FLAG_NAMES = [
+    "MORID_HATAL", "REQUEST_RAIN", "ROSH_CHODESH", "CHOL_HAMOED_PESACH", "CHOL_HAMOED_SUKKOT",
+    "CHANUKAH", "PURIM", "PUBLIC_FAST", "ASERET_YEMEI_TESHUVA", "NO_TACHANUN", "MONDAY_THURSDAY",
+    "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY",
+    "FAST_GEDALIAH_OR_TEVET", "DAY_AFTER_YOM_KIPPUR", "FAST_ESTHER", "SEVENTEEN_TAMMUZ",
+    "MOURNER_HOUSE", "REST_DAY", "MOTZEI_SHABBAT_YOM_TOV",
+    "SUKKOT_DAY_BIT_1", "SUKKOT_DAY_BIT_2", "SUKKOT_DAY_BIT_4", "LEAP_YEAR",
+    "ISRAEL_DAY", "ISRAEL_DAY_HALLEL", "YOM_HASHOAH",
+]
+SUKKOT_DAY_BITS = ["SUKKOT_DAY_BIT_1", "SUKKOT_DAY_BIT_2", "SUKKOT_DAY_BIT_4"]
+FIRST_COUNTED_SUKKOT_DAY = 2
+
+TAG_MARKER = "~"
+FIRST_TAG_CODE = 48
+
+
+def bit(name):
+    return 1 << FLAG_NAMES.index(name)
+
+
+def condition(all=(), any=(), none=()):
+    return Condition(_mask(all), _mask(any), _mask(none))
+
+
+def condition_for_sukkot_day(festival_day):
+    number = festival_day - FIRST_COUNTED_SUKKOT_DAY
+    if not 0 <= number < 6:
+        raise ValueError("Sukkot day outside the second to seventh: " + str(festival_day))
+    chosen = [name for index, name in enumerate(SUKKOT_DAY_BITS) if number >> index & 1]
+    return condition(all=chosen, none=[name for name in SUKKOT_DAY_BITS if name not in chosen])
+
+
+def both(first, second):
+    if first is None or second is None:
+        return first if second is None else second
+    return Condition(first.all_mask | second.all_mask, _either_one_of(first.any_mask, second.any_mask), first.none_mask | second.none_mask)
+
+
+def _either_one_of(first, second):
+    if first and second and first & second != min(first, second, key=_size_of):
+        raise ValueError("two conditions that each need one of several flags cannot be merged")
+    return first & second if first and second else first | second
+
+
+def _size_of(mask):
+    return bin(mask).count("1")
+
+
+class ConditionRegistry:
+    def __init__(self):
+        self._conditions = []
+
+    def tag_for(self, condition):
+        if condition not in self._conditions:
+            self._conditions.append(condition)
+        return TAG_MARKER + chr(FIRST_TAG_CODE + self._conditions.index(condition))
+
+    def monkey_c_source(self):
+        masks = [("ALL", 0), ("ANY", 1), ("NONE", 2)]
+        tables = [f"    const {name} = {[c[index] for c in self._conditions]};" for name, index in masks]
+        flags = [f"    const {name} = {bit(name)};" for name in FLAG_NAMES]
+        return "\n".join(["module Conditions {"] + tables + ["}", "", "module PrayerFlags {"] + flags + ["}", ""])
+
+
+def _mask(names):
+    return sum(bit(name) for name in names)
