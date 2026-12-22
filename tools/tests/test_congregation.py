@@ -115,3 +115,23 @@ def test_every_subheading_fits_on_the_round_screen():
             subheadings = [p.text for p in paragraphs if getattr(p, "kind", None) == siddur_build.note_markup.SUBHEADING]
             for text in subheadings:
                 assert sum(advances[code] for code in text) <= WIDEST_SUBHEADING, text
+
+
+def test_every_amida_and_every_repetition_keeps_the_closing_of_each_blessing():
+    framing = ["מגן אברהם", "ונאמן אתה להחיות מתים", "מחיה המתים", "האל הקדוש", "המחזיר שכינתו לציון", "הטוב שמך ולך נאה להודות", "המברך את עמו ישראל בשלום"]
+    weekday = ["חונן הדעת", "הרוצה בתשובה", "חנון המרבה לסלח", "גואל ישראל", "רופא חולי עמו ישראל", "מברך השנים", "מקבץ נדחי עמו ישראל",
+               "מלך אוהב צדקה ומשפט", "שובר אויבים ומכניע", "משען ומבטח לצדיקים", "בונה ירושלים", "מצמיח קרן ישועה", "שומע תפלה"]
+    for service, title, days in [
+        ("shacharit", "עמידה", ["TUESDAY"]), ("shacharit", "חזרת הש\"ץ", ["TUESDAY"]),
+        ("mincha", "עמידה", ["TUESDAY"]), ("mincha", "חזרת הש\"ץ", ["TUESDAY"]),
+        ("arvit", "עמידה", ["TUESDAY"]),
+        ("musaf", "מוסף לראש חודש", ["ROSH_CHODESH"]), ("musaf", "חזרת הש\"ץ", ["ROSH_CHODESH"]),
+        ("musaf", "מוסף לחול המועד", ["CHOL_HAMOED_PESACH"]), ("musaf", "חזרת הש\"ץ", ["CHOL_HAMOED_PESACH"]),
+    ]:
+        for season in [[], ["REQUEST_RAIN"], ["MORID_HATAL"]]:
+            shown = _said(service, *days, *season)
+            start = shown.index(("heading", _encoded(title))) + 1
+            following = [index for index in range(start, len(shown)) if shown[index][0] == "heading"]
+            text = " ".join(text for _, text in shown[start:following[0]])
+            for closing in framing + (weekday if service != "musaf" else []):
+                assert _encoded(closing) in text, (service, title, season, closing)

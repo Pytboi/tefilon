@@ -8,7 +8,8 @@ SUFFIX = "_repetition"
 
 FIRST_BLESSING = "אלהי אברהם"
 LAST_BLESSING = "שים שלום טובה וברכה"
-BEFORE_KEDUSHA = "מכלכל חיים בחסד"
+END_OF_LAST_BLESSING = "המברך את עמו ישראל"
+BEFORE_KEDUSHA = "מחיה המתים"
 AFTER_KEDUSHA = "אתה קדוש ושמך קדוש"
 LEADERS_ANEINU = "בתענית ציבור השליח ציבור אומר בחזרה"
 AFTER_LEADERS_ANEINU = "רפאנו יהוה ונרפא"
@@ -32,7 +33,7 @@ def split(segments):
 
 def _repetition(segments):
     first = _index(segments, FIRST_BLESSING)
-    last = _index(segments, LAST_BLESSING)
+    last = _index(segments, END_OF_LAST_BLESSING, _index(segments, LAST_BLESSING))
     said_aloud = [segment for segment in segments[first:last + 1] if not _is_said_only_by_the_individual(segment)]
     return [segment for segment in map(_without_title, said_aloud) if siddur_build.segment_search.plain(segment)]
 
