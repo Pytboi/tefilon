@@ -14,6 +14,7 @@ import siddur_build.glyph_render
 import siddur_build.hebrew_labels
 import siddur_build.hebrew_codec
 import siddur_build.hebrew_numeral
+import siddur_build.note_markup
 import siddur_build.page_layout
 import siddur_build.prayer_book
 import siddur_build.sefaria_text
@@ -39,6 +40,7 @@ APP = ROOT / "siddur-app"
 RESOURCES = APP / "resources"
 GENERATED = APP / "source" / "generated"
 
+SECTION_WITH_NIKUD = "שיר של יום"
 NAME_VOWELLED_WITH_VAVS = "יוהוווהו"
 DIVINE_NAME = "יהוה"
 
@@ -205,8 +207,17 @@ def service_sections(parts, amida_files, afterword, section_conditions=SECTION_C
 
 
 def without_nikud(sections):
-    return [(_letters(title), [_paragraph_without_nikud(paragraph) for paragraph in paragraphs], *condition)
-            for title, paragraphs, *condition in sections]
+    return [(_letters(title), _paragraphs_without_nikud(title, paragraphs), *condition) for title, paragraphs, *condition in sections]
+
+
+def _paragraphs_without_nikud(title, paragraphs):
+    kept = _psalm_count(paragraphs) if title == _encode(SECTION_WITH_NIKUD) else 0
+    return paragraphs[:kept] + [_paragraph_without_nikud(paragraph) for paragraph in paragraphs[kept:]]
+
+
+def _psalm_count(paragraphs):
+    kinds = [getattr(paragraph, "kind", None) for paragraph in paragraphs]
+    return kinds.index(siddur_build.note_markup.SUBHEADING)
 
 
 def _paragraph_without_nikud(paragraph):
