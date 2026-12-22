@@ -64,7 +64,7 @@ def test_every_other_section_of_the_musaf_book_has_a_condition():
 def test_both_musaf_amidot_end_with_the_users_own_ending():
     sections = siddur_build.build_app_texts.musaf_sections()
     for title in ["מוסף לראש חודש", "מוסף לחול המועד"]:
-        assert any(_own_ending_first_line() in text for text in _texts(_section_named(sections, title)))
+        assert any(siddur_build.hebrew_codec.without_marks(_own_ending_first_line()) in text for text in _texts(_section_named(sections, title)))
 
 
 def test_the_amida_of_chol_hamoed_has_the_offerings_of_each_day_of_sukkot_in_its_place():

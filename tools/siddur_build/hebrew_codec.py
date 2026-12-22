@@ -58,6 +58,10 @@ def is_mark(code):
     return code in MARK_CODES
 
 
+def without_marks(codes):
+    return "".join(code for code in codes if not is_mark(code))
+
+
 def _is_cantillation(character):
     return "\u0591" <= character <= "\u05AF"
 

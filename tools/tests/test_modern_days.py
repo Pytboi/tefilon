@@ -63,7 +63,7 @@ def test_the_prayer_for_the_state_follows_the_fast_day_torah_reading_after_the_t
 
 def test_the_prayer_for_the_state_asks_to_bless_the_state():
     state = _section_named(siddur_build.build_app_texts.shacharit_sections(), "תפילה לשלום המדינה")
-    assert _encoded("בָּרֵךְ אֶת מְדִינַת יִשְׂרָאֵל") in _text_of(state)
+    assert _encoded("ברך את מדינת ישראל") in _text_of(state)
 
 
 def test_yom_hashoah_has_its_own_section_in_shacharit_and_in_mincha():
@@ -76,7 +76,7 @@ def test_yom_hashoah_has_the_psalms_the_rabbinate_chose_and_the_memorial_prayer(
     text = _text_of(section)
     for title in ["תהילים טז", "תהילים יז", "תהילים פג"]:
         assert _encoded(title) in text
-    assert _encoded("לְנִשְׁמוֹת שֵׁשֶׁת הַמִּלְיוֹנִים") in text
+    assert _encoded("לנשמות ששת המליונים") in text
 
 
 def test_yom_hashoah_comes_before_the_alenu_of_mincha():

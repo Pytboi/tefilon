@@ -39,6 +39,9 @@ APP = ROOT / "siddur-app"
 RESOURCES = APP / "resources"
 GENERATED = APP / "source" / "generated"
 
+NAME_VOWELLED_WITH_VAVS = "יוהוווהו"
+DIVINE_NAME = "יהוה"
+
 FONT_PATH = "C:/Windows/Fonts/david.ttf"
 FONT_SIZE = 20
 LARGE_FONT_SIZE = 26
@@ -198,7 +201,20 @@ def service_sections(parts, amida_files, afterword, section_conditions=SECTION_C
     planned = with_festival_offerings(with_conditions(texts))
     repeated = amida_files if has_repetition else ()
     divided = with_subheadings(with_repetitions(with_congregation(planned), repeated))
-    return siddur_build.prayer_book.build_sections(ordered_parts(parts, amida_files, repeated, afterword, section_conditions), divided)
+    return without_nikud(siddur_build.prayer_book.build_sections(ordered_parts(parts, amida_files, repeated, afterword, section_conditions), divided))
+
+
+def without_nikud(sections):
+    return [(_letters(title), [_paragraph_without_nikud(paragraph) for paragraph in paragraphs], *condition)
+            for title, paragraphs, *condition in sections]
+
+
+def _paragraph_without_nikud(paragraph):
+    return _letters(paragraph) if isinstance(paragraph, str) else paragraph._replace(text=_letters(paragraph.text))
+
+
+def _letters(encoded):
+    return siddur_build.hebrew_codec.without_marks(encoded).replace(_encode(NAME_VOWELLED_WITH_VAVS), _encode(DIVINE_NAME))
 
 
 def with_congregation(texts):
@@ -269,7 +285,7 @@ def own_amida_ending(segments):
 
 def shaat_hadechak_sections():
     order, texts = siddur_build.authored_book.parse((SOURCES / "shaat_hadechak.txt").read_text(encoding="utf-8"))
-    return siddur_build.prayer_book.build_sections(order, texts)
+    return without_nikud(siddur_build.prayer_book.build_sections(order, texts))
 
 
 def tehillim_sections():
