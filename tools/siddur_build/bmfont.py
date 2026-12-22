@@ -6,7 +6,7 @@ SPACING = 1
 def pack(glyphs, max_width):
     positions = {}
     x = y = row_height = width = 0
-    for code, glyph in sorted(glyphs.items(), key=lambda item: -item[1].bitmap.height):
+    for code, glyph in sorted(glyphs.items(), key=lambda item: (-item[1].bitmap.height, item[0])):
         if x + glyph.bitmap.width > max_width:
             x, y, row_height = 0, y + row_height + SPACING, 0
         positions[code] = (x, y)

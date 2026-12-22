@@ -33,3 +33,9 @@ def test_zero_width_marks_get_an_advance_covering_their_ink():
     glyphs = {"i": _glyph(6, 3)}
     text = siddur_build.bmfont.descriptor(glyphs, {"i": (0, 0)}, (8, 8), line_height=22, base=16, page_file="p.png")
     assert "xadvance=6 " in text
+
+
+def test_the_place_of_a_glyph_does_not_depend_on_the_order_they_are_given():
+    glyphs = {code: siddur_build.glyph_render.Glyph(PIL.Image.new("1", (3, 4)), 0, 0, 3) for code in "abc"}
+    backwards = dict(reversed(glyphs.items()))
+    assert siddur_build.bmfont.pack(glyphs, 100) == siddur_build.bmfont.pack(backwards, 100)
