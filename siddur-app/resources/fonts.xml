@@ -1,4 +1,6 @@
 <fonts>
+    <font id="hebrew_small" filename="fonts/hebrew_small.fnt" antialias="false"/>
     <font id="hebrew" filename="fonts/hebrew.fnt" antialias="false"/>
+    <font id="hebrew_prayer" filename="fonts/hebrew_prayer.fnt" antialias="false"/>
     <font id="hebrew_large" filename="fonts/hebrew_large.fnt" antialias="false"/>
 </fonts>

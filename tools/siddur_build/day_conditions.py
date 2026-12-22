@@ -1,6 +1,9 @@
 import collections
 
-Condition = collections.namedtuple("Condition", "all_mask any_mask none_mask")
+Condition = collections.namedtuple("Condition", "all_mask any_mask none_mask omer_day", defaults=(0,))
+
+ANY_NIGHT_OF_THE_OMER = -1
+NIGHTS_OF_THE_OMER = 49
 
 FLAG_NAMES = [
     "MORID_HATAL", "REQUEST_RAIN", "ROSH_CHODESH", "CHOL_HAMOED_PESACH", "CHOL_HAMOED_SUKKOT",
@@ -28,6 +31,12 @@ def condition(all=(), any=(), none=()):
     return Condition(_mask(all), _mask(any), _mask(none))
 
 
+def condition_for_omer_night(day):
+    if day != ANY_NIGHT_OF_THE_OMER and not 1 <= day <= NIGHTS_OF_THE_OMER:
+        raise ValueError("no such night of the omer: " + str(day))
+    return Condition(0, 0, 0, day)
+
+
 def condition_for_sukkot_day(festival_day):
     number = festival_day - FIRST_COUNTED_SUKKOT_DAY
     if not 0 <= number < 6:
@@ -39,7 +48,7 @@ def condition_for_sukkot_day(festival_day):
 def both(first, second):
     if first is None or second is None:
         return first if second is None else second
-    return Condition(first.all_mask | second.all_mask, _either_one_of(first.any_mask, second.any_mask), first.none_mask | second.none_mask)
+    return Condition(first.all_mask | second.all_mask, _either_one_of(first.any_mask, second.any_mask), first.none_mask | second.none_mask, _same_night(first.omer_day, second.omer_day))
 
 
 def tag_of(condition_id):
@@ -57,6 +66,16 @@ def _either_one_of(first, second):
     return first & second if first and second else first | second
 
 
+def _same_night(first, second):
+    if first in (0, second):
+        return second
+    if second == 0 or second == ANY_NIGHT_OF_THE_OMER:
+        return first
+    if first == ANY_NIGHT_OF_THE_OMER:
+        return second
+    raise ValueError("a line cannot belong to two nights of the omer")
+
+
 def _size_of(mask):
     return bin(mask).count("1")
 
@@ -71,7 +90,7 @@ class ConditionRegistry:
         return tag_of(self._conditions.index(condition))
 
     def monkey_c_source(self):
-        masks = [("ALL", 0), ("ANY", 1), ("NONE", 2)]
+        masks = [("ALL", 0), ("ANY", 1), ("NONE", 2), ("OMER_DAY", 3)]
         tables = [f"    const {name} = {[c[index] for c in self._conditions]};" for name, index in masks]
         flags = [f"    const {name} = {bit(name)};" for name in FLAG_NAMES]
         return "\n".join(["module Conditions {"] + tables + ["}", "", "module PrayerFlags {"] + flags + ["}", ""])

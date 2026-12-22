@@ -1,5 +1,6 @@
 import siddur_build.conditional_text
 import siddur_build.day_conditions
+import siddur_build.omer
 import siddur_build.shacharit_conditions
 import siddur_build.shacharit_sections
 
@@ -20,6 +21,7 @@ PSALM_FOR_DAYS_WITHOUT_TACHANUN = ("יהי שם יהוה מברך", "יהי שם
 AFTER_AMIDA_RUBRICS = {"בעשרת ימי תשובה אומרים:", "בימים שאין בהם תחנון אומרים"}
 
 SECTION_CONDITIONS = {
+    siddur_build.omer.FILE: siddur_build.omer.EVERY_NIGHT,
     "mincha_amida_repetition": SHACHARIT.WITH_CONGREGATION,
     "shacharit_amida_afterword": ADDS_AFTER_AMIDA,
     "mincha_amida_afterword": ADDS_AFTER_AMIDA,

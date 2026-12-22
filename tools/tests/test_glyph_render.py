@@ -1,10 +1,9 @@
+import siddur_build.build_app_texts
 import siddur_build.glyph_render
-
-DAVID = "C:/Windows/Fonts/david.ttf"
 
 
 def _font():
-    return siddur_build.glyph_render.load_font(DAVID, 18)
+    return siddur_build.glyph_render.load_font(siddur_build.build_app_texts.FONT_PATH, 18)
 
 
 def test_letter_has_ink_and_moves_the_pen():

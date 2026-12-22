@@ -3,6 +3,7 @@ import pathlib
 import urllib.parse
 import urllib.request
 
+import siddur_build.blessings
 import siddur_build.festival_offerings
 import siddur_build.musaf_sections
 import siddur_build.shacharit_sections
@@ -23,6 +24,7 @@ SOURCES = {
     **_fetched(siddur_build.weekday_services.MINCHA_PARTS + siddur_build.weekday_services.ARVIT_PARTS),
     **_fetched(siddur_build.musaf_sections.PARTS),
     **siddur_build.festival_offerings.REFS,
+    **{blessing.file_name: blessing.ref for blessing in siddur_build.blessings.BOOK},
 }
 
 

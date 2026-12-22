@@ -13,6 +13,7 @@ CANVAS = (160, 96)
 ORIGIN = (48, 24)
 REFERENCE_BASE = {"m": "Z", "n": "Z", "j": "B"}
 DEFAULT_REFERENCE_BASE = "B"
+DOTS_ABOVE_SHIN = "mn"
 PLAIN_CODES = " .,:;-()'\"?!0123456789"
 
 
@@ -28,9 +29,12 @@ def letter_glyph(font, code):
 
 def mark_glyph(font, code):
     base = _character_for(REFERENCE_BASE.get(code, DEFAULT_REFERENCE_BASE))
-    with_mark = _draw(font, [(ORIGIN[0], base), (ORIGIN[0] + round(font.getlength(base)), _character_for(code))])
+    with_mark = _draw(font, [(ORIGIN[0], base + _character_for(code))])
     without_mark = _draw(font, [(ORIGIN[0], base)])
-    ink = _glyph_from_ink(_subtract(with_mark, without_mark), 0)
+    added = _subtract(with_mark, without_mark)
+    if code in DOTS_ABOVE_SHIN:
+        added = _only_above(added, without_mark.getbbox()[1])
+    ink = _glyph_from_ink(added, 0)
     return ink._replace(xoffset=0)
 
 
@@ -55,6 +59,13 @@ def _draw(font, placements):
 
 def _subtract(image, removed):
     return PIL.ImageChops.subtract(image.convert("L"), removed.convert("L")).convert("1")
+
+
+def _only_above(ink, row):
+    # The font has its own drawing of a dotted shin, a little different from the plain one.
+    kept = PIL.Image.new("1", ink.size, 0)
+    kept.paste(ink.crop((0, 0, ink.width, row)), (0, 0))
+    return kept
 
 
 def _glyph_from_ink(ink, xadvance):

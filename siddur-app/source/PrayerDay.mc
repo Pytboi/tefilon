@@ -1,6 +1,5 @@
 import Toybox.Application;
 import Toybox.Lang;
-import Toybox.Time;
 
 module PrayerDay {
     const TEST_FLAGS_KEY = "test_flags";
@@ -13,19 +12,40 @@ module PrayerDay {
     const SHOW_NOTES_KEY = "show_notes";
     const SCROLL_SPEED_KEY = "auto_ms";
 
+    // Each of these gives [flags, night of the omer]. The night is 0 where the omer is not counted.
+    function daytime() as Array {
+        return [flags(), 0];
+    }
+
+    function evening() as Array {
+        var date = TodaysTimes.eveningDate();
+        return [testFlagsOr(eveningFlagsOn(date)), omerNightAfter(date)];
+    }
+
+    function hebrewDay() as Array {
+        return [testFlagsOr(flagsOn(TodaysTimes.hebrewDayDate())), 0];
+    }
+
     function flags() as Number {
-        var stored = Application.Storage.getValue(TEST_FLAGS_KEY);
-        return stored instanceof Number ? stored : flagsForToday();
+        return testFlagsOr(flagsOn(TodaysTimes.today()));
     }
 
-    function eveningFlags() as Number {
-        var stored = Application.Storage.getValue(TEST_FLAGS_KEY);
-        return stored instanceof Number ? stored : withStoredSettings(flagsForTonight());
+    function testFlagsOr(real as Number) as Number {
+        return numberSetting(TEST_FLAGS_KEY, real);
     }
 
-    function flagsForTonight() as Number {
-        var today = Time.Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        return PrayerCalendar.eveningFlagsFor(today.year, today.month, today.day, setting(IN_ISRAEL_KEY, true), setting(IN_JERUSALEM_KEY, false));
+    function flagsOn(date as Array) as Number {
+        return withStoredSettings(PrayerCalendar.flagsFor(date[0] as Number, date[1] as Number, date[2] as Number, setting(IN_ISRAEL_KEY, true), setting(IN_JERUSALEM_KEY, false)));
+    }
+
+    function eveningFlagsOn(date as Array) as Number {
+        return withStoredSettings(PrayerCalendar.eveningFlagsFor(date[0] as Number, date[1] as Number, date[2] as Number, setting(IN_ISRAEL_KEY, true), setting(IN_JERUSALEM_KEY, false)));
+    }
+
+    function omerNightAfter(date as Array) as Number {
+        var next = TodaysTimes.daysAfter(date, 1);
+        var hebrew = HebrewDate.fromGregorian(next[0] as Number, next[1] as Number, next[2] as Number);
+        return DayFlags.omerDay(hebrew[1] as Number, hebrew[2] as Number);
     }
 
     function withStoredSettings(calendar as Number) as Number {
@@ -47,12 +67,6 @@ module PrayerDay {
         return withoutHallel | (mournerHouse ? PrayerFlags.MOURNER_HOUSE : 0);
     }
 
-    function flagsForToday() as Number {
-        var today = Time.Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        var calendar = PrayerCalendar.flagsFor(today.year, today.month, today.day, setting(IN_ISRAEL_KEY, true), setting(IN_JERUSALEM_KEY, false));
-        return withStoredSettings(calendar);
-    }
-
     function numberSetting(key as String, fallback as Number) as Number {
         var stored = Application.Storage.getValue(key);
         return stored instanceof Number ? stored : fallback;
@@ -65,10 +79,25 @@ module PrayerDay {
 }
 
 module DayCondition {
+    const ANY_NIGHT_OF_THE_OMER = -1;
+
+    // Every condition is checked once when a book opens. Its lines then only look up the answer.
+    function table(flags as Number, omerNight as Number) as Array {
+        var answers = new [Conditions.ALL.size()];
+        for (var id = 0; id < answers.size(); id++) {
+            answers[id] = isMet(id, flags) && isNightMet(Conditions.OMER_DAY[id] as Number, omerNight);
+        }
+        return answers;
+    }
+
     function isMet(id as Number, flags as Number) as Boolean {
         var required = Conditions.ALL[id];
         var anyOf = Conditions.ANY[id];
         var forbidden = Conditions.NONE[id];
         return (flags & required) == required && (anyOf == 0 || (flags & anyOf) != 0) && (flags & forbidden) == 0;
+    }
+
+    function isNightMet(required as Number, omerNight as Number) as Boolean {
+        return required == 0 || required == omerNight || (required == ANY_NIGHT_OF_THE_OMER && omerNight > 0);
     }
 }

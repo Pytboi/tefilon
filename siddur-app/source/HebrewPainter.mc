@@ -4,10 +4,6 @@ import Toybox.Lang;
 module HebrewPainter {
     const HEADING_MARK = 35;
     const SUBHEADING_MARK = 36;
-    const TAG_MARK = 126;
-    const FIRST_TAG_CODE = 33;
-    const TAG_BASE = 94;
-    const TAG_LENGTH = 3;
     const NOTE_MARK = 94;
     const ESSENTIAL_NOTE_MARK = 42;
     const FIRST_MARK = 97;
@@ -27,37 +23,18 @@ module HebrewPainter {
         return kindCodeOf(line) == SUBHEADING_MARK;
     }
 
-    function bodyOf(line as String) as String {
-        var length = (tagId(line) >= 0 ? TAG_LENGTH : 0) + (isAnyNote(line) ? 1 : 0);
-        return length == 0 ? line : line.substring(length, line.length());
-    }
-
-    function kindCodeOf(line as String) as Number {
-        var chars = line.toCharArray();
-        var index = tagId(line) >= 0 ? TAG_LENGTH : 0;
-        return chars.size() > index ? chars[index].toNumber() : 0;
-    }
-
-    function isHideableNote(line as String) as Boolean {
-        return kindCodeOf(line) == NOTE_MARK;
-    }
-
-    function isAnyNote(line as String) as Boolean {
+    function isNote(line as String) as Boolean {
         var code = kindCodeOf(line);
         return code == NOTE_MARK || code == ESSENTIAL_NOTE_MARK;
     }
 
     function textOf(line as String) as String {
-        var body = bodyOf(line);
-        return isHeading(line) || isSubheading(line) ? body.substring(1, body.length()) : body;
+        var hasMark = isHeading(line) || isSubheading(line) || isNote(line);
+        return hasMark ? line.substring(1, line.length()) : line;
     }
 
-    function tagId(line as String) as Number {
-        var chars = line.toCharArray();
-        if (chars.size() < TAG_LENGTH || chars[0].toNumber() != TAG_MARK) {
-            return -1;
-        }
-        return (chars[1].toNumber() - FIRST_TAG_CODE) * TAG_BASE + chars[2].toNumber() - FIRST_TAG_CODE;
+    function kindCodeOf(line as String) as Number {
+        return line.length() > 0 ? line.toCharArray()[0].toNumber() : 0;
     }
 
     function drawRightAligned(dc as Graphics.Dc, font, metrics as Array, text as String, right as Number, y as Number) as Void {

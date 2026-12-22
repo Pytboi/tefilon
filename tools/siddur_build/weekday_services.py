@@ -1,5 +1,6 @@
 import collections
 
+import siddur_build.omer
 import siddur_build.shacharit_sections
 
 Part = siddur_build.shacharit_sections.Part
@@ -21,6 +22,7 @@ ARVIT_PARTS = [
     Part("פתיחת ערבית", "arvit_barchu", ARVIT + "Barchu"),
     Part("ק\"ש וברכותיה", "arvit_shema", ARVIT + "The Shema"),
     Part("עמידה", "arvit_amidah", ARVIT + "Amidah"),
+    Part(siddur_build.omer.TITLE, siddur_build.omer.FILE, f"{SIDDUR}, Counting of the Omer"),
     Part("עלינו", "arvit_alenu", ARVIT + "Alenu"),
 ]
 

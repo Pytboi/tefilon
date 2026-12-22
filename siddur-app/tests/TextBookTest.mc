@@ -5,13 +5,11 @@ const ALL_SHACHARIT_HEADINGS = 26;
 const ALL_DAYS_WITHOUT_TACHANUN = PrayerFlags.NO_TACHANUN;
 
 function shacharitFor(flags as Number) as TextBook {
-    var headings = [Shac.headingLines(), Shac.headingTitles(), Shac.headingConditions()];
-    return new TextBook("shac", Shac.chunkIds(), Shac.lineCount(), Shac.chunkSize(), headings, flags);
+    return Books.shacharit([flags, 0]);
 }
 
 function musafFor(flags as Number) as TextBook {
-    var headings = [Mus.headingLines(), Mus.headingTitles(), Mus.headingConditions()];
-    return new TextBook("mus", Mus.chunkIds(), Mus.lineCount(), Mus.chunkSize(), headings, flags);
+    return Books.musaf([flags, 0]);
 }
 
 (:test)
@@ -113,11 +111,75 @@ function prayingAloneLeavesOutTheRepetitionAndTheTorahReading(logger as Test.Log
 }
 
 (:test)
-function theNextSubheadingIsTheNearestVisibleHeadingOfEitherKind(logger as Test.Logger) as Boolean {
-    var book = new TextBook("shac", [], 100, 10, [[0, 50], ["A", "B"], [-1, -1]], 0);
-    book.keepVisibleSubheadings([[20, 70], [-1, -1]]);
+function theOmerSectionIsOnlyInArvitOfTheNightsOfTheOmer(logger as Test.Logger) as Boolean {
+    var plain = Books.arvit([PrayerFlags.SUNDAY, 0]);
+    var counted = Books.arvit([PrayerFlags.SUNDAY, 33]);
+    Test.assertEqualMessage(counted.headingTitles.size(), plain.headingTitles.size() + 1, "one more heading");
+    return true;
+}
+
+(:test)
+function eachNightOfTheOmerMeetsItsOwnConditionAndTheGeneralOne(logger as Test.Logger) as Boolean {
+    Test.assertMessage(DayCondition.isNightMet(0, 0), "no requirement");
+    Test.assertMessage(DayCondition.isNightMet(5, 5), "its own night");
+    Test.assertMessage(!DayCondition.isNightMet(5, 6), "another night");
+    Test.assertMessage(DayCondition.isNightMet(-1, 49), "any night");
+    Test.assertMessage(!DayCondition.isNightMet(-1, 0), "not in the omer");
+    return true;
+}
+
+// Lines 2 to 4 need a condition that is not met, line 5 is a note, line 8 and 9 are hidden at the end.
+function tenLines(showNotes as Boolean) as VisibleLines {
+    return new VisibleLines(10, [[0, 2, 5, 8], [1, 5, 6, 10], [2, 4, 1, 4]], [true, false], showNotes);
+}
+
+(:test)
+function movingSkipsTheHiddenLines(logger as Test.Logger) as Boolean {
+    var lines = tenLines(false);
+    Test.assertMessage(lines.isShown(0) && lines.isShown(1) && !lines.isShown(2) && !lines.isShown(5) && lines.isShown(6), "shown lines");
+    Test.assertEqualMessage(lines.after(1), 6, "over both ranges");
+    Test.assertEqualMessage(lines.before(6), 1, "and back");
+    Test.assertEqualMessage(lines.after(7), 7, "nothing is shown after it");
+    Test.assertEqualMessage(lines.before(0), 0, "nothing before the first line");
+    Test.assertEqualMessage(tenLines(true).after(1), 5, "the note is shown when notes are on");
+    return true;
+}
+
+(:test)
+function aHiddenLineIsReplacedByTheClosestShownOne(logger as Test.Logger) as Boolean {
+    var lines = tenLines(false);
+    Test.assertEqualMessage(lines.closestTo(3), 6, "after it");
+    Test.assertEqualMessage(lines.closestTo(9), 7, "before it at the end of the book");
+    Test.assertEqualMessage(lines.closestTo(50), 7, "a line that no longer exists");
+    return true;
+}
+
+(:test)
+function theProgressCountsOnlyShownLines(logger as Test.Logger) as Boolean {
+    var lines = tenLines(false);
+    Test.assertEqualMessage(lines.percentAt(0), 0, "start");
+    Test.assertEqualMessage(lines.percentAt(6), 66, "third of four lines");
+    Test.assertEqualMessage(lines.percentAt(7), 100, "end");
+    return true;
+}
+
+(:test)
+function aPrayerStartsAgainOnANewDayAndTehillimGoesOn(logger as Test.Logger) as Boolean {
+    Test.assertEqualMessage(ReadingPlace.lineFrom([40, 100, 900], false, 100, 900), 40, "the same day");
+    Test.assertEqualMessage(ReadingPlace.lineFrom([40, 100, 900], false, 101, 900), 0, "the next day");
+    Test.assertEqualMessage(ReadingPlace.lineFrom([40, 100, 900], false, 100, 901), 0, "another text");
+    Test.assertEqualMessage(ReadingPlace.lineFrom([40, 100, 900], true, 105, 900), 40, "Tehillim");
+    Test.assertEqualMessage(ReadingPlace.lineFrom(40, true, 105, 900), 40, "Tehillim saved by an older version");
+    Test.assertEqualMessage(ReadingPlace.lineFrom(40, false, 105, 900), 0, "a prayer saved by an older version");
+    return true;
+}
+
+(:test)
+function theNextSubheadingIsTheNearestShownHeadingOfEitherKind(logger as Test.Logger) as Boolean {
+    var visible = new VisibleLines(100, [[30], [40], [2]], [false], true);
+    var book = new TextBook("shac", [[], 100, 10], [[0, 50], ["A", "B"]], [20, 35, 70], visible, ReaderStyle.prayer());
     Test.assertEqualMessage(book.nextSubheadingAfter(0), 20, "a subheading comes first");
-    Test.assertEqualMessage(book.nextSubheadingAfter(20), 50, "then a main heading");
+    Test.assertEqualMessage(book.nextSubheadingAfter(20), 50, "then a main heading, over the hidden subheading");
     Test.assertEqualMessage(book.nextSubheadingAfter(50), 70, "then the last subheading");
     Test.assertEqualMessage(book.nextSubheadingAfter(70), 70, "nothing follows");
     Test.assertEqualMessage(book.nextHeadingAfter(0), 50, "main headings skip the subheading");
@@ -125,11 +187,11 @@ function theNextSubheadingIsTheNearestVisibleHeadingOfEitherKind(logger as Test.
 }
 
 (:test)
-function aLineTagIsReadFromItsTwoDigits(logger as Test.Logger) as Boolean {
-    Test.assertEqualMessage(HebrewPainter.tagId("~!!ABC"), 0, "first condition");
-    Test.assertEqualMessage(HebrewPainter.tagId("~\"!ABC"), 94, "second digit");
-    Test.assertEqualMessage(HebrewPainter.tagId("ABC"), -1, "no tag");
-    Test.assertMessage(HebrewPainter.isSubheading("~!!$ABC"), "subheading after a tag");
-    Test.assertEqualMessage(HebrewPainter.textOf("~!!$ABC"), "ABC", "text without the marks");
+function theMarkOfALineIsNotPartOfItsText(logger as Test.Logger) as Boolean {
+    Test.assertMessage(HebrewPainter.isSubheading("$ABC"), "subheading");
+    Test.assertMessage(HebrewPainter.isNote("*ABC") && HebrewPainter.isNote("^ABC"), "notes");
+    Test.assertEqualMessage(HebrewPainter.textOf("$ABC"), "ABC", "text without the mark");
+    Test.assertEqualMessage(HebrewPainter.textOf("ABC"), "ABC", "a line of prayer");
+    Test.assertEqualMessage(HebrewPainter.textOf(""), "", "an empty line");
     return true;
 }

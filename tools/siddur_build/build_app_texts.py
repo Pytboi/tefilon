@@ -1,3 +1,4 @@
+import functools
 import json
 import pathlib
 
@@ -6,6 +7,7 @@ import PIL.ImageDraw
 
 import siddur_build.amida_repetition
 import siddur_build.authored_book
+import siddur_build.blessings
 import siddur_build.bmfont
 import siddur_build.conditional_text
 import siddur_build.congregation
@@ -15,6 +17,7 @@ import siddur_build.hebrew_labels
 import siddur_build.hebrew_codec
 import siddur_build.hebrew_numeral
 import siddur_build.note_markup
+import siddur_build.omer
 import siddur_build.page_layout
 import siddur_build.prayer_book
 import siddur_build.sefaria_text
@@ -44,15 +47,17 @@ SECTION_WITH_NIKUD = "שיר של יום"
 NAME_VOWELLED_WITH_VAVS = "יוהוווהו"
 DIVINE_NAME = "יהוה"
 
-FONT_PATH = "C:/Windows/Fonts/david.ttf"
+FONT_PATH = ROOT / "tools" / "fonts" / "DavidLibre-Regular.ttf"
 FONT_SIZE = 20
-LARGE_FONT_SIZE = 26
+PRAYER_FONT_SIZE = 22
+SMALL_FONT_SIZE = 16
+LARGE_FONT_SIZE = 24
 LARGE_LINE_HEIGHT = 30
 SCREEN = 208
 LINE_HEIGHT = 22
 CONTENT_LINES = 6
 TEXT_PADDING = 4
-LINES_PER_CHUNK = 120
+LINES_PER_CHUNK = 180
 BIG_BOOK_LINES_PER_CHUNK = 240
 FIRST_CODE = 32
 LAST_CODE = 126
@@ -62,6 +67,7 @@ UI_LABELS = {
     "MINCHA": "מנחה",
     "MUSAF": "מוסף",
     "ARVIT": "ערבית",
+    "BLESSINGS": "ברכות",
     "SHAAT_HADECHAK": "שעת הדחק",
     "HEADINGS": "כותרות",
     "SCROLL_LINES": "גלילה בשורות",
@@ -69,6 +75,10 @@ UI_LABELS = {
     "SCROLL_AUTO": "גלילה אוטומטית",
     "AUTO": "אוטומטי",
     "ZMANIM": "זמני היום",
+    "PLACE_FOUND": "לפי מיקום השעון",
+    "PLACE_SAVED": "לפי מיקום שמור",
+    "PLACE_DEFAULT": "לפי ירושלים",
+    "PLACE_SEARCHING": "מחפש מיקום...",
     "ZMAN_ALOT": "עלות השחר",
     "ZMAN_NETZ": "הנץ החמה",
     "ZMAN_SHEMA": "סוף זמן ק\"ש",
@@ -130,11 +140,13 @@ def metrics_table(glyphs):
     return f"[{advance}, {ink_left}, {ink_width}]"
 
 
-def glyph_metrics_source(regular, large):
+def glyph_metrics_source(small, regular, prayer, large):
     return "\n".join([
         "module GlyphMetrics {",
         f"    const FIRST_CODE = {FIRST_CODE};",
         f"    const REGULAR = {metrics_table(regular)};",
+        f"    const SMALL = {metrics_table(small)};",
+        f"    const PRAYER = {metrics_table(prayer)};",
         f"    const LARGE = {metrics_table(large)};",
         "}",
         "",
@@ -171,19 +183,23 @@ def build_launcher_icon(glyphs):
     (drawables / "drawables.xml").write_text('<drawables>\n    <bitmap id="LauncherIcon" filename="launcher_icon.png"/>\n</drawables>\n', encoding="utf-8")
 
 
+@functools.cache
 def shacharit_sections():
     parts = siddur_build.shacharit_sections.PARTS
     return service_sections(parts, (siddur_build.shacharit_sections.AMIDA_FILE,), siddur_build.shacharit_sections.AFTERWORD)
 
 
+@functools.cache
 def mincha_sections():
     return service_sections(siddur_build.weekday_services.MINCHA_PARTS, (siddur_build.weekday_services.MINCHA_AMIDA_FILE,), siddur_build.weekday_services.MINCHA_AFTERWORD)
 
 
+@functools.cache
 def arvit_sections():
     return service_sections(siddur_build.weekday_services.ARVIT_PARTS, (siddur_build.weekday_services.ARVIT_AMIDA_FILE,), None, has_repetition=False)
 
 
+@functools.cache
 def musaf_sections():
     parts = siddur_build.musaf_sections.PARTS
     book = service_sections(parts, siddur_build.musaf_sections.AMIDA_FILES, siddur_build.musaf_sections.AFTERWORD, siddur_build.musaf_conditions.SECTION_CONDITIONS)
@@ -247,7 +263,9 @@ def source_segments(file_name):
     if file_name == siddur_build.yom_hashoah.FILE:
         memorial = siddur_build.prayer_book.lines_of((SOURCES / "el_maleh_shoah.txt").read_text(encoding="utf-8"))
         return siddur_build.yom_hashoah.segments(_source_text("tehillim"), memorial)
-    return list(siddur_build.sefaria_text.flatten(_source_text(file_name)))
+    if file_name == siddur_build.omer.FILE:
+        return siddur_build.omer.segments(_verses(file_name))
+    return _verses(file_name)
 
 
 def with_festival_offerings(texts):
@@ -294,11 +312,20 @@ def own_amida_ending(segments):
     )
 
 
+@functools.cache
 def shaat_hadechak_sections():
     order, texts = siddur_build.authored_book.parse((SOURCES / "shaat_hadechak.txt").read_text(encoding="utf-8"))
     return without_nikud(siddur_build.prayer_book.build_sections(order, texts))
 
 
+@functools.cache
+def blessings_sections():
+    texts = {blessing.file_name: siddur_build.blessings.segments(blessing.file_name, _verses(blessing.file_name)) for blessing in siddur_build.blessings.BOOK}
+    order = [(blessing.title, blessing.file_name) for blessing in siddur_build.blessings.BOOK]
+    return without_nikud(siddur_build.prayer_book.build_sections(order, with_subheadings(texts)))
+
+
+@functools.cache
 def tehillim_sections():
     chapters = _source_text("tehillim")
     return [(_encode("פרק " + siddur_build.hebrew_numeral.of(number)), [_encode(siddur_build.sefaria_text.clean(verse)) for verse in verses])
@@ -312,54 +339,71 @@ def zohar_sections():
 
 def emit_text(name, sections, measure, registry, lines_per_chunk=LINES_PER_CHUNK):
     lines, headings = siddur_build.text_resources.lay_out(sections, text_width(), measure, registry.tag_for)
-    stored = [siddur_build.text_resources.stored_line(line) for line in lines]
+    stored = [siddur_build.text_resources.stored_text(line) for line in lines]
     parts = siddur_build.text_resources.chunks(stored, lines_per_chunk)
+    _remove_chunks_from(name, len(parts))
     for index, part in enumerate(parts):
         (RESOURCES / "text" / f"{name}_{index}.json").write_text(siddur_build.text_resources.chunk_json(part), encoding="ascii")
-    subheadings = siddur_build.text_resources.chunk_json(siddur_build.text_resources.subheading_table(lines))
-    (RESOURCES / "text" / f"{name}_{siddur_build.text_resources.SUBHEADINGS_PART}.json").write_text(subheadings, encoding="ascii")
+    _write_table(name, siddur_build.text_resources.SUBHEADINGS_PART, siddur_build.text_resources.subheading_lines(lines))
+    _write_table(name, siddur_build.text_resources.VISIBILITY_PART, siddur_build.text_resources.visibility_runs(lines))
     visual_headings = [(line, siddur_build.text_resources.stored_line(title)) for line, title in headings]
-    condition_ids = siddur_build.text_resources.heading_condition_ids(lines, headings)
-    table = siddur_build.text_resources.monkey_c_table(name, len(parts), len(lines), visual_headings, condition_ids, lines_per_chunk)
+    table = siddur_build.text_resources.monkey_c_table(name, len(parts), len(lines), visual_headings, lines_per_chunk)
     (GENERATED / f"{name.capitalize()}Text.mc").write_text(table, encoding="utf-8")
     return len(parts)
 
 
+def _remove_chunks_from(name, first_unused):
+    for path in (RESOURCES / "text").glob(f"{name}_*.json"):
+        number = path.stem.removeprefix(f"{name}_")
+        if number.isdigit() and int(number) >= first_unused:
+            path.unlink()
+
+
+def _write_table(name, part, table):
+    (RESOURCES / "text" / f"{name}_{part}.json").write_text(siddur_build.text_resources.chunk_json(table), encoding="ascii")
+
+
 def build_glyph_files():
     glyphs = siddur_build.glyph_render.all_glyphs(siddur_build.glyph_render.load_font(FONT_PATH, FONT_SIZE))
+    prayer = siddur_build.glyph_render.all_glyphs(siddur_build.glyph_render.load_font(FONT_PATH, PRAYER_FONT_SIZE))
     large = siddur_build.glyph_render.all_glyphs(siddur_build.glyph_render.load_font(FONT_PATH, LARGE_FONT_SIZE))
+    small = siddur_build.glyph_render.all_glyphs(siddur_build.glyph_render.load_font(FONT_PATH, SMALL_FONT_SIZE))
+    build_font(small, "hebrew_small", LINE_HEIGHT)
     build_font(glyphs, "hebrew", LINE_HEIGHT)
+    build_font(prayer, "hebrew_prayer", LINE_HEIGHT)
     build_font(large, "hebrew_large", LARGE_LINE_HEIGHT)
-    (RESOURCES / "fonts.xml").write_text(fonts_xml(["hebrew", "hebrew_large"]), encoding="utf-8")
-    (GENERATED / "GlyphMetrics.mc").write_text(glyph_metrics_source(glyphs, large), encoding="utf-8")
+    (RESOURCES / "fonts.xml").write_text(fonts_xml(["hebrew_small", "hebrew", "hebrew_prayer", "hebrew_large"]), encoding="utf-8")
+    (GENERATED / "GlyphMetrics.mc").write_text(glyph_metrics_source(small, glyphs, prayer, large), encoding="utf-8")
     build_launcher_icon(glyphs)
 
 
 def main():
     for folder in (RESOURCES / "text", GENERATED):
         folder.mkdir(parents=True, exist_ok=True)
-    if pathlib.Path(FONT_PATH).exists():
-        build_glyph_files()
-    else:
-        print("no font at", FONT_PATH, "- keeping the glyph files that are already built")
-    advances = siddur_build.stored_metrics.advances((GENERATED / "GlyphMetrics.mc").read_text(encoding="utf-8"), "REGULAR")
+    build_glyph_files()
+    regular, prayer = _measure("REGULAR"), _measure("PRAYER")
     (GENERATED / "Layout.mc").write_text(layout_source(), encoding="utf-8")
     (GENERATED / "UiText.mc").write_text(ui_text_source(), encoding="utf-8")
     (GENERATED / "HebrewLabels.mc").write_text(siddur_build.hebrew_labels.monkey_c_source(), encoding="utf-8")
-    measure = lambda text: siddur_build.page_layout.text_width(text, advances)
     registry = siddur_build.day_conditions.ConditionRegistry()
     counts = {
-        "teh": emit_text("teh", tehillim_sections(), measure, registry),
-        "shac": emit_text("shac", shacharit_sections(), measure, registry),
-        "mus": emit_text("mus", musaf_sections(), measure, registry),
-        "minch": emit_text("minch", mincha_sections(), measure, registry),
-        "arv": emit_text("arv", arvit_sections(), measure, registry),
-        "dech": emit_text("dech", shaat_hadechak_sections(), measure, registry),
-        "zoh": emit_text("zoh", zohar_sections(), measure, registry, BIG_BOOK_LINES_PER_CHUNK),
+        "teh": emit_text("teh", tehillim_sections(), regular, registry),
+        "shac": emit_text("shac", shacharit_sections(), prayer, registry),
+        "mus": emit_text("mus", musaf_sections(), prayer, registry),
+        "minch": emit_text("minch", mincha_sections(), prayer, registry),
+        "arv": emit_text("arv", arvit_sections(), prayer, registry),
+        "dech": emit_text("dech", shaat_hadechak_sections(), prayer, registry),
+        "brach": emit_text("brach", blessings_sections(), prayer, registry),
+        "zoh": emit_text("zoh", zohar_sections(), regular, registry, BIG_BOOK_LINES_PER_CHUNK),
     }
     (GENERATED / "Conditions.mc").write_text(registry.monkey_c_source(), encoding="utf-8")
     (RESOURCES / "text.xml").write_text(siddur_build.text_resources.resources_xml(counts), encoding="utf-8")
     print(counts, "text width", text_width())
+
+
+def _measure(table):
+    advances = siddur_build.stored_metrics.advances((GENERATED / "GlyphMetrics.mc").read_text(encoding="utf-8"), table)
+    return lambda text: siddur_build.page_layout.text_width(text, advances)
 
 
 def _verses(name):

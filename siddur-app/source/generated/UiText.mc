@@ -4,6 +4,7 @@ module UiText {
     const MINCHA = "EHQO";
     const MUSAF = "TRFO";
     const ARVIT = "@JBYS";
+    const BLESSINGS = "@FLYB";
     const SHAAT_HADECHAK = "XHDE @SZ";
     const HEADINGS = "@FY@FL";
     const SCROLL_LINES = "@FYFZB EMJMC";
@@ -11,6 +12,10 @@ module UiText {
     const SCROLL_AUTO = "@JIOFIFA EMJMC";
     const AUTO = "JIOFIFA";
     const ZMANIM = "NFJE JQOG";
+    const PLACE_FOUND = "PFSZE NFXJO JUM";
+    const PLACE_SAVED = "YFOZ NFXJO JUM";
+    const PLACE_DEFAULT = "NJMZFYJ JUM";
+    const PLACE_SEARCHING = "...NFXJO ZUHO";
     const ZMAN_ALOT = "YHZE @FMS";
     const ZMAN_NETZ = "EOHE VQE";
     const ZMAN_SHEMA = "Z\"X POG TFR";

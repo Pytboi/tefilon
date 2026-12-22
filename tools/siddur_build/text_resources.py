@@ -11,6 +11,7 @@ SUBHEADING_MARK = "$"
 KIND_MARKERS = {siddur_build.note_markup.NOTE: "^", siddur_build.note_markup.ESSENTIAL_NOTE: "*"}
 DEFAULT_CHUNK_SIZE = 120
 SUBHEADINGS_PART = "subs"
+VISIBILITY_PART = "runs"
 
 
 def lay_out(sections, width, measure, tag_for=None):
@@ -24,13 +25,29 @@ def lay_out(sections, width, measure, tag_for=None):
     return lines, headings
 
 
-def heading_condition_ids(lines, headings):
-    return [_condition_id(lines[line_index]) for line_index, _ in headings]
+def subheading_lines(lines):
+    return [index for index, line in enumerate(lines) if _split_tag(line)[1].startswith(SUBHEADING_MARK)]
 
 
-def subheading_table(lines):
-    indexes = [index for index, line in enumerate(lines) if _split_tag(line)[1].startswith(SUBHEADING_MARK)]
-    return [indexes, [_condition_id(lines[index]) for index in indexes]]
+def visibility_runs(lines):
+    """Runs of lines that are not always shown: first line, line after the last, and a code.
+
+    The code is twice (the condition id + 1), plus one when the line is a note that can be hidden.
+    """
+    starts, ends, codes = [], [], []
+    for index, line in enumerate(lines):
+        code = _visibility_code(line)
+        if codes and ends[-1] == index and codes[-1] == code:
+            ends[-1] = index + 1
+        elif code != 0:
+            starts.append(index)
+            ends.append(index + 1)
+            codes.append(code)
+    return [starts, ends, codes]
+
+
+def stored_text(line):
+    return stored_line(_without_condition(line))
 
 
 def stored_line(line):
@@ -49,11 +66,11 @@ def chunk_json(lines):
 
 
 def resources_xml(chunk_counts):
-    entries = [_json_data_entry(name, part) for name, count in chunk_counts.items() for part in [*range(count), SUBHEADINGS_PART]]
+    entries = [_json_data_entry(name, part) for name, count in chunk_counts.items() for part in [*range(count), SUBHEADINGS_PART, VISIBILITY_PART]]
     return "<resources>\n" + "\n".join(entries) + "\n</resources>\n"
 
 
-def monkey_c_table(name, chunk_count, line_count, headings, condition_ids=None, chunk_size=DEFAULT_CHUNK_SIZE):
+def monkey_c_table(name, chunk_count, line_count, headings, chunk_size=DEFAULT_CHUNK_SIZE):
     chunk_ids = ", ".join(f"Rez.JsonData.{name}_{index}" for index in range(chunk_count))
     heading_lines = ", ".join(str(line) for line, _ in headings)
     heading_titles = ", ".join(monkey_c_string(title) for _, title in headings)
@@ -63,11 +80,11 @@ def monkey_c_table(name, chunk_count, line_count, headings, condition_ids=None, 
         f"module {name.capitalize()} {{",
         f"    function chunkIds() as Array {{ return [{chunk_ids}]; }}",
         f"    function subheadingsId() {{ return Rez.JsonData.{name}_{SUBHEADINGS_PART}; }}",
+        f"    function visibilityId() {{ return Rez.JsonData.{name}_{VISIBILITY_PART}; }}",
         f"    function lineCount() as Number {{ return {line_count}; }}",
         f"    function chunkSize() as Number {{ return {chunk_size}; }}",
         f"    function headingLines() as Array {{ return [{heading_lines}]; }}",
         f"    function headingTitles() as Array {{ return [{heading_titles}]; }}",
-        f"    function headingConditions() as Array {{ return [{_condition_list(condition_ids, headings)}]; }}",
         "}",
         "",
     ])
@@ -107,8 +124,13 @@ def _condition_id(line):
     return siddur_build.day_conditions.id_of(tag) if tag.startswith(siddur_build.day_conditions.TAG_MARKER) else -1
 
 
-def _condition_list(condition_ids, headings):
-    return ", ".join(str(condition_id) for condition_id in (condition_ids or [-1] * len(headings)))
+def _visibility_code(line):
+    is_hideable = _without_condition(line).startswith(KIND_MARKERS[siddur_build.note_markup.NOTE])
+    return 2 * (_condition_id(line) + 1) + int(is_hideable)
+
+
+def _without_condition(line):
+    return line[siddur_build.day_conditions.TAG_LENGTH:] if line.startswith(siddur_build.day_conditions.TAG_MARKER) else line
 
 
 def _text_of(paragraph):

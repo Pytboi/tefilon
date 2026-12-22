@@ -102,7 +102,7 @@ def test_the_silent_amida_has_no_kedusha_and_no_priestly_blessing():
 
 def test_every_text_with_subheadings_belongs_to_a_service():
     parts = siddur_build.build_app_texts.siddur_build
-    services = [parts.shacharit_sections.PARTS, parts.weekday_services.MINCHA_PARTS, parts.weekday_services.ARVIT_PARTS, parts.musaf_sections.PARTS]
+    services = [parts.blessings.BOOK, parts.shacharit_sections.PARTS, parts.weekday_services.MINCHA_PARTS, parts.weekday_services.ARVIT_PARTS, parts.musaf_sections.PARTS]
     names = {part.file_name for service in services for part in service}
     assert all(name.removesuffix("_repetition") in names for name in siddur_build.subheadings.SUBHEADINGS)
 

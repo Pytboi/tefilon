@@ -1,12 +1,8 @@
 import Toybox.Lang;
-import Toybox.Math;
-import Toybox.Time;
 import Toybox.WatchUi;
 
 module ZmanimScreen {
-    const MINUTES_PER_DAY = 1440;
-    const MINUTES_PER_HALF_DAY = 720;
-    const MINUTES_PER_HOUR = 60;
+    // In the order of the day.
     const NAMES_IN_ORDER = [
         [Zmanim.ALOT, UiText.ZMAN_ALOT], [Zmanim.NETZ, UiText.ZMAN_NETZ], [Zmanim.SOF_ZMAN_SHEMA, UiText.ZMAN_SHEMA],
         [Zmanim.SOF_ZMAN_TEFILLA, UiText.ZMAN_TEFILLA], [Zmanim.CHATZOT, UiText.ZMAN_CHATZOT],
@@ -15,39 +11,64 @@ module ZmanimScreen {
     ];
 
     function rows() as Array {
-        var today = Time.Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        var place = PlaceLocation.current();
-        var times = Zmanim.utcMinutes(today.year, today.month, today.day, place[0] as Float, place[1] as Float);
-        var zone = timeZoneMinutes();
+        var times = TodaysTimes.localMinutes(TodaysTimes.today());
         var result = [];
         for (var i = 0; i < NAMES_IN_ORDER.size(); i++) {
-            var entry = NAMES_IN_ORDER[i] as Array;
-            result.add(clockText((times[entry[0] as Number] as Float) + zone) + " " + (entry[1] as String));
+            result.add(row(i, times));
         }
         return result;
     }
 
-    function timeZoneMinutes() as Number {
-        var now = Time.now();
-        var local = Time.Gregorian.info(now, Time.FORMAT_SHORT);
-        var utc = Time.Gregorian.utcInfo(now, Time.FORMAT_SHORT);
-        var difference = (local.hour * MINUTES_PER_HOUR + local.min) - (utc.hour * MINUTES_PER_HOUR + utc.min);
-        return wrapToHalfDay(difference);
+    function row(position as Number, times as Array) as String {
+        var entry = NAMES_IN_ORDER[position] as Array;
+        return TodaysTimes.clockText(times[entry[0] as Number] as Float) + " " + (entry[1] as String);
     }
 
-    function wrapToHalfDay(minutes as Number) as Number {
-        if (minutes > MINUTES_PER_HALF_DAY) {
-            return minutes - MINUTES_PER_DAY;
+    function nextRow() as String {
+        var date = TodaysTimes.today();
+        var times = TodaysTimes.localMinutes(date);
+        var position = nextPosition(TodaysTimes.nowMinutes(), times);
+        return position >= 0 ? row(position, times) : row(0, TodaysTimes.localMinutes(TodaysTimes.daysAfter(date, 1)));
+    }
+
+    // -1 when all the zmanim of the day have passed.
+    function nextPosition(minutes as Number, times as Array) as Number {
+        for (var i = 0; i < NAMES_IN_ORDER.size(); i++) {
+            var entry = NAMES_IN_ORDER[i] as Array;
+            if ((times[entry[0] as Number] as Float) > minutes) {
+                return i;
+            }
         }
-        return minutes < -MINUTES_PER_HALF_DAY ? minutes + MINUTES_PER_DAY : minutes;
+        return -1;
     }
 
-    function clockText(minutes as Float) as String {
-        var whole = (Math.round(minutes).toNumber() % MINUTES_PER_DAY + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-        return twoDigits(whole / MINUTES_PER_HOUR) + ":" + twoDigits(whole % MINUTES_PER_HOUR);
+    function sourceText() as String {
+        return [UiText.PLACE_FOUND, UiText.PLACE_SAVED, UiText.PLACE_DEFAULT][PlaceLocation.source()];
+    }
+}
+
+class ZmanimView extends ListPickerView {
+    private var _request as PlaceRequest;
+
+    function initialize() {
+        ListPickerView.initialize(ZmanimScreen.rows(), 0);
+        _request = new PlaceRequest(method(:refresh));
     }
 
-    function twoDigits(number as Number) as String {
-        return number < 10 ? "0" + number : number.toString();
+    function onShow() as Void {
+        _request.start();
+        refresh();
+    }
+
+    function onHide() as Void {
+        _request.stop();
+    }
+
+    function refresh() as Void {
+        subtitles = [ZmanimScreen.sourceText()];
+        if (_request.isSearching) {
+            subtitles.add(UiText.PLACE_SEARCHING);
+        }
+        setTitles(ZmanimScreen.rows());
     }
 }

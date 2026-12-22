@@ -6,13 +6,14 @@ class ListPickerView extends WatchUi.View {
     const ROW_HEIGHT = 36;
     const VISIBLE_ABOVE = 2;
     const SELECTED_Y = 86;
-    const SUBTITLE_Y = 26;
+    const SUBTITLE_Y = 32;
+    const SUBTITLE_HEIGHT = 22;
 
     var selected as Number;
-    var subtitle as String = "";
+    var subtitles as Array = [];
     private var _titles as Array;
     private var _font;
-    private var _regularFont;
+    private var _smallFont;
 
     function initialize(titles as Array, initial as Number) {
         View.initialize();
@@ -22,7 +23,7 @@ class ListPickerView extends WatchUi.View {
 
     function onLayout(dc as Graphics.Dc) as Void {
         _font = WatchUi.loadResource(Rez.Fonts.hebrew_large);
-        _regularFont = WatchUi.loadResource(Rez.Fonts.hebrew);
+        _smallFont = WatchUi.loadResource(Rez.Fonts.hebrew_small);
     }
 
     function setTitles(titles as Array) as Void {
@@ -38,7 +39,7 @@ class ListPickerView extends WatchUi.View {
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        drawSubtitle(dc);
+        drawSubtitles(dc);
         dc.setColor(Graphics.COLOR_DK_BLUE, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(0, SELECTED_Y - 3, 208, ROW_HEIGHT);
         for (var offset = -VISIBLE_ABOVE; offset <= VISIBLE_ABOVE; offset++) {
@@ -46,10 +47,14 @@ class ListPickerView extends WatchUi.View {
         }
     }
 
-    private function drawSubtitle(dc as Graphics.Dc) as Void {
-        if (subtitle.length() > 0) {
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            HebrewPainter.drawCentered(dc, _regularFont, GlyphMetrics.REGULAR, subtitle, SUBTITLE_Y);
+    // The rows above the selected one take this place as soon as there are any.
+    private function drawSubtitles(dc as Graphics.Dc) as Void {
+        if (selected != 0) {
+            return;
+        }
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < subtitles.size(); i++) {
+            HebrewPainter.drawCentered(dc, _smallFont, GlyphMetrics.SMALL, subtitles[i] as String, SUBTITLE_Y + i * SUBTITLE_HEIGHT);
         }
     }
 

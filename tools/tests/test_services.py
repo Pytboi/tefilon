@@ -23,8 +23,8 @@ def test_mincha_builds_its_eight_sections_with_a_conditional_part_after_the_amid
     assert len(sections[4]) == 3
 
 
-def test_arvit_builds_its_four_sections():
-    assert len(siddur_build.build_app_texts.arvit_sections()) == 4
+def test_arvit_builds_its_five_sections():
+    assert len(siddur_build.build_app_texts.arvit_sections()) == 5
 
 
 def test_the_part_after_the_amida_is_only_shown_when_it_has_something_to_add():

@@ -1,3 +1,4 @@
+import siddur_build.build_app_texts
 import json
 
 import siddur_build.conditional_text
@@ -89,19 +90,8 @@ def test_a_conditional_paragraph_inside_a_conditional_section_needs_both_conditi
     assert lines == ["~0#T", "~1AA", "~0BB"]
 
 
-def test_heading_condition_ids_follow_the_tag_of_each_heading_line():
-    lines = ["~!$#A", "x", "#B", "y"]
-    headings = [(0, "A"), (2, "B")]
-    assert siddur_build.text_resources.heading_condition_ids(lines, headings) == [3, -1]
-
-
-def test_monkey_c_table_lists_the_condition_id_of_each_heading():
-    source = siddur_build.text_resources.monkey_c_table("teh", 1, 4, [(0, "A"), (2, "B")], [3, -1])
-    assert "function headingConditions() as Array { return [3, -1]; }" in source
-
-
 def test_monkey_c_table_states_how_many_lines_each_chunk_holds():
-    source = siddur_build.text_resources.monkey_c_table("zoh", 2, 7, [], None, 480)
+    source = siddur_build.text_resources.monkey_c_table("zoh", 2, 7, [], 480)
     assert "function chunkSize() as Number { return 480; }" in source
 
 
@@ -124,9 +114,26 @@ def test_a_subheading_is_one_marked_line_that_is_never_wrapped():
     assert headings == [(0, "T")]
 
 
-def test_the_subheading_table_lists_lines_and_condition_ids():
-    assert siddur_build.text_resources.subheading_table(["#A", "$B", "x", "~!$$C"]) == [[1, 3], [-1, 3]]
+def test_the_subheading_lines_are_listed_with_or_without_a_condition():
+    assert siddur_build.text_resources.subheading_lines(["#A", "$B", "x", "~!$$C"]) == [1, 3]
+
+
+def test_visibility_runs_join_neighbouring_lines_with_the_same_condition():
+    lines = ["#A", "~!!B", "~!!C", "~!\"D", "E", "^F", "~!!^G", "*H"]
+    starts, ends, codes = siddur_build.text_resources.visibility_runs(lines)
+    assert list(zip(starts, ends, codes)) == [(1, 3, 2), (3, 4, 4), (5, 6, 1), (6, 7, 3)]
+
+
+def test_the_stored_text_has_no_condition_tag_but_keeps_its_kind():
+    assert siddur_build.text_resources.stored_text("~!3^AB CD") == "^DC BA"
+    assert siddur_build.text_resources.stored_text("~!3$AB CD") == "$DC BA"
+    assert siddur_build.text_resources.stored_text("AB") == "BA"
 
 
 def test_a_stored_subheading_keeps_its_mark_in_front():
     assert siddur_build.text_resources.stored_line("~!3$AB CD") == "~!3$DC BA"
+
+
+def test_the_app_has_fewer_text_resources_than_the_compiler_allows():
+    listed = (siddur_build.build_app_texts.RESOURCES / "text.xml").read_text(encoding="utf-8")
+    assert 0 < listed.count("<jsonData ") <= 254
