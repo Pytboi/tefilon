@@ -36,6 +36,8 @@ def lines_of(text):
 
 def _paragraphs_of(segment):
     condition = getattr(segment, "condition", None)
+    if getattr(segment, "kind", None) == siddur_build.note_markup.SUBHEADING:
+        return _paragraph(segment.text, segment.kind, condition)
     runs = siddur_build.note_markup.runs(siddur_build.segment_search.text_of(segment))
     return [paragraph for text, kind in runs for paragraph in _paragraph(text, kind, condition)]
 

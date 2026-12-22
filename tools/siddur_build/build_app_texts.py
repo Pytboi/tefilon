@@ -4,9 +4,11 @@ import pathlib
 import PIL.Image
 import PIL.ImageDraw
 
+import siddur_build.amida_repetition
 import siddur_build.authored_book
 import siddur_build.bmfont
 import siddur_build.conditional_text
+import siddur_build.congregation
 import siddur_build.day_conditions
 import siddur_build.glyph_render
 import siddur_build.hebrew_labels
@@ -22,6 +24,8 @@ import siddur_build.shacharit_conditions
 import siddur_build.shacharit_sections
 import siddur_build.weekday_conditions
 import siddur_build.weekday_services
+import siddur_build.stored_metrics
+import siddur_build.subheadings
 import siddur_build.yom_hashoah
 import siddur_build.source_trims
 import siddur_build.text_resources
@@ -82,6 +86,10 @@ UI_LABELS = {
     "MOURNER_NO": "בית אבל: לא",
     "ISRAEL_HALLEL_YES": "הלל עצמאות: כן",
     "ISRAEL_HALLEL_NO": "הלל עצמאות: לא",
+    "PUBLIC_FAST_YES": "תענית ציבור: כן",
+    "PUBLIC_FAST_NO": "תענית ציבור: לא",
+    "ALONE_YES": "תפילת יחיד: כן",
+    "ALONE_NO": "תפילת יחיד: לא",
 }
 
 
@@ -167,7 +175,7 @@ def mincha_sections():
 
 
 def arvit_sections():
-    return service_sections(siddur_build.weekday_services.ARVIT_PARTS, (siddur_build.weekday_services.ARVIT_AMIDA_FILE,), None)
+    return service_sections(siddur_build.weekday_services.ARVIT_PARTS, (siddur_build.weekday_services.ARVIT_AMIDA_FILE,), None, has_repetition=False)
 
 
 def musaf_sections():
@@ -180,14 +188,31 @@ def no_musaf_section():
     return (_encode(siddur_build.musaf_sections.NO_MUSAF_TITLE), [], siddur_build.musaf_conditions.NO_MUSAF_DAY)
 
 
-def service_sections(parts, amida_files, afterword, section_conditions=SECTION_CONDITIONS):
+def service_sections(parts, amida_files, afterword, section_conditions=SECTION_CONDITIONS, has_repetition=True):
     texts = {part.file_name: siddur_build.source_trims.trimmed(part.file_name, source_segments(part.file_name)) for part in parts}
     for amida_file in amida_files:
         texts[amida_file] = own_amida_ending(texts[amida_file])
     if afterword:
         texts[amida_files[0]], texts[afterword[0]] = siddur_build.prayer_book.split_before(texts[amida_files[0]], afterword[2])
     planned = with_festival_offerings(with_conditions(texts))
-    return siddur_build.prayer_book.build_sections(ordered_parts(parts, amida_files, afterword, section_conditions), planned)
+    repeated = amida_files if has_repetition else ()
+    divided = with_subheadings(with_repetitions(with_congregation(planned), repeated))
+    return siddur_build.prayer_book.build_sections(ordered_parts(parts, amida_files, repeated, afterword, section_conditions), divided)
+
+
+def with_congregation(texts):
+    return {name: siddur_build.congregation.marked(name, segments) for name, segments in texts.items()}
+
+
+def with_repetitions(texts, amida_files):
+    divided = dict(texts)
+    for name in amida_files:
+        divided[name], divided[siddur_build.amida_repetition.file_name(name)] = siddur_build.amida_repetition.split(texts[name])
+    return divided
+
+
+def with_subheadings(texts):
+    return {name: siddur_build.subheadings.added(name, segments) for name, segments in texts.items()}
 
 
 def source_segments(file_name):
@@ -206,10 +231,12 @@ def with_festival_offerings(texts):
     return {**texts, siddur_build.festival_offerings.AMIDA_FILE: amida}
 
 
-def ordered_parts(parts, amida_files, afterword, section_conditions):
+def ordered_parts(parts, amida_files, repeated, afterword, section_conditions):
     order = []
     for part in parts:
         order.append(_entry(part.title, part.file_name, section_conditions))
+        if part.file_name in repeated:
+            order.append(_entry(siddur_build.amida_repetition.TITLE, siddur_build.amida_repetition.file_name(part.file_name), section_conditions))
         if afterword and part.file_name == amida_files[-1]:
             order.append(_entry(afterword[1], afterword[0], section_conditions))
     return order
@@ -261,6 +288,8 @@ def emit_text(name, sections, measure, registry, lines_per_chunk=LINES_PER_CHUNK
     parts = siddur_build.text_resources.chunks(stored, lines_per_chunk)
     for index, part in enumerate(parts):
         (RESOURCES / "text" / f"{name}_{index}.json").write_text(siddur_build.text_resources.chunk_json(part), encoding="ascii")
+    subheadings = siddur_build.text_resources.chunk_json(siddur_build.text_resources.subheading_table(lines))
+    (RESOURCES / "text" / f"{name}_{siddur_build.text_resources.SUBHEADINGS_PART}.json").write_text(subheadings, encoding="ascii")
     visual_headings = [(line, siddur_build.text_resources.stored_line(title)) for line, title in headings]
     condition_ids = siddur_build.text_resources.heading_condition_ids(lines, headings)
     table = siddur_build.text_resources.monkey_c_table(name, len(parts), len(lines), visual_headings, condition_ids, lines_per_chunk)
@@ -268,20 +297,27 @@ def emit_text(name, sections, measure, registry, lines_per_chunk=LINES_PER_CHUNK
     return len(parts)
 
 
-def main():
+def build_glyph_files():
     glyphs = siddur_build.glyph_render.all_glyphs(siddur_build.glyph_render.load_font(FONT_PATH, FONT_SIZE))
-    advances = {code: glyph.xadvance for code, glyph in glyphs.items()}
-    for folder in (RESOURCES / "text", GENERATED):
-        folder.mkdir(parents=True, exist_ok=True)
     large = siddur_build.glyph_render.all_glyphs(siddur_build.glyph_render.load_font(FONT_PATH, LARGE_FONT_SIZE))
     build_font(glyphs, "hebrew", LINE_HEIGHT)
     build_font(large, "hebrew_large", LARGE_LINE_HEIGHT)
     (RESOURCES / "fonts.xml").write_text(fonts_xml(["hebrew", "hebrew_large"]), encoding="utf-8")
     (GENERATED / "GlyphMetrics.mc").write_text(glyph_metrics_source(glyphs, large), encoding="utf-8")
+    build_launcher_icon(glyphs)
+
+
+def main():
+    for folder in (RESOURCES / "text", GENERATED):
+        folder.mkdir(parents=True, exist_ok=True)
+    if pathlib.Path(FONT_PATH).exists():
+        build_glyph_files()
+    else:
+        print("no font at", FONT_PATH, "- keeping the glyph files that are already built")
+    advances = siddur_build.stored_metrics.advances((GENERATED / "GlyphMetrics.mc").read_text(encoding="utf-8"), "REGULAR")
     (GENERATED / "Layout.mc").write_text(layout_source(), encoding="utf-8")
     (GENERATED / "UiText.mc").write_text(ui_text_source(), encoding="utf-8")
     (GENERATED / "HebrewLabels.mc").write_text(siddur_build.hebrew_labels.monkey_c_source(), encoding="utf-8")
-    build_launcher_icon(glyphs)
     measure = lambda text: siddur_build.page_layout.text_width(text, advances)
     registry = siddur_build.day_conditions.ConditionRegistry()
     counts = {

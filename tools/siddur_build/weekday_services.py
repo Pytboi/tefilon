@@ -18,7 +18,7 @@ MINCHA_PARTS = [
 ]
 
 ARVIT_PARTS = [
-    Part("ברכו", "arvit_barchu", ARVIT + "Barchu"),
+    Part("פתיחת ערבית", "arvit_barchu", ARVIT + "Barchu"),
     Part("ק\"ש וברכותיה", "arvit_shema", ARVIT + "The Shema"),
     Part("עמידה", "arvit_amidah", ARVIT + "Amidah"),
     Part("עלינו", "arvit_alenu", ARVIT + "Alenu"),

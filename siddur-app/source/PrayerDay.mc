@@ -8,6 +8,8 @@ module PrayerDay {
     const IN_JERUSALEM_KEY = "in_jerusalem";
     const MOURNER_HOUSE_KEY = "mourner_house";
     const ISRAEL_DAY_HALLEL_KEY = "israel_day_hallel";
+    const PUBLIC_FAST_KEY = "public_fast";
+    const PRAYING_ALONE_KEY = "praying_alone";
     const SHOW_NOTES_KEY = "show_notes";
     const SCROLL_SPEED_KEY = "auto_ms";
 
@@ -27,7 +29,17 @@ module PrayerDay {
     }
 
     function withStoredSettings(calendar as Number) as Number {
-        return withSettings(calendar, setting(MOURNER_HOUSE_KEY, false), setting(ISRAEL_DAY_HALLEL_KEY, true));
+        var withFast = withPublicFast(calendar, setting(PUBLIC_FAST_KEY, false));
+        var withCompany = withPrayingAlone(withFast, setting(PRAYING_ALONE_KEY, false));
+        return withSettings(withCompany, setting(MOURNER_HOUSE_KEY, false), setting(ISRAEL_DAY_HALLEL_KEY, true));
+    }
+
+    function withPublicFast(flags as Number, isDeclared as Boolean) as Number {
+        return isDeclared ? flags | PrayerFlags.PUBLIC_FAST : flags;
+    }
+
+    function withPrayingAlone(flags as Number, isAlone as Boolean) as Number {
+        return isAlone ? flags | PrayerFlags.PRAYING_ALONE : flags & ~PrayerFlags.PRAYING_ALONE;
     }
 
     function withSettings(calendar as Number, mournerHouse as Boolean, israelDayHallel as Boolean) as Number {

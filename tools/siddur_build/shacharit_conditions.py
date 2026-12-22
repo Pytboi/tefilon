@@ -20,9 +20,11 @@ WITH_TACHANUN = CONDITION(none=["NO_TACHANUN"])
 HALLEL_DAYS = CONDITION(any=["ROSH_CHODESH", "CHOL_HAMOED_PESACH", "CHOL_HAMOED_SUKKOT", "CHANUKAH", "ISRAEL_DAY_HALLEL"])
 FULL_HALLEL = CONDITION(any=["CHOL_HAMOED_SUKKOT", "CHANUKAH", "ISRAEL_DAY_HALLEL"])
 FAST = CONDITION(all=["PUBLIC_FAST"])
-LONG_TEXT_FASTS = CONDITION(any=["FAST_GEDALIAH_OR_TEVET", "SEVENTEEN_TAMMUZ"])
+LONG_TEXT_FASTS = CONDITION(all=["PUBLIC_FAST"], any=["FAST_GEDALIAH_OR_TEVET", "SEVENTEEN_TAMMUZ"])
 SHORT_TEXT_FASTS = CONDITION(all=["PUBLIC_FAST"], none=["FAST_GEDALIAH_OR_TEVET", "SEVENTEEN_TAMMUZ"])
-NINTH_OF_AV = CONDITION(all=["PUBLIC_FAST"], none=["FAST_GEDALIAH_OR_TEVET", "FAST_ESTHER", "SEVENTEEN_TAMMUZ"])
+NINTH_OF_AV = CONDITION(all=["PUBLIC_FAST", "NINTH_OF_AV"])
+WITH_CONGREGATION = CONDITION(none=["PRAYING_ALONE"])
+FAST_WITH_CONGREGATION = CONDITION(all=["PUBLIC_FAST"], none=["PRAYING_ALONE"])
 ISRAEL_DAY = CONDITION(all=["ISRAEL_DAY"])
 YOM_HASHOAH = CONDITION(all=["YOM_HASHOAH"])
 NOT_CHANUKAH = CONDITION(none=["CHANUKAH"])
@@ -87,7 +89,7 @@ SONG_OF_THE_DAY = PLAN(
 )
 
 NO_TACHANUN = CONDITION(all=["NO_TACHANUN"])
-TORAH_READING_DAYS = CONDITION(any=["MONDAY_THURSDAY", "ROSH_CHODESH", "CHOL_HAMOED_PESACH", "CHOL_HAMOED_SUKKOT", "CHANUKAH", "PURIM", "PUBLIC_FAST"])
+TORAH_READING_DAYS = CONDITION(any=["MONDAY", "THURSDAY", "ROSH_CHODESH", "CHOL_HAMOED_PESACH", "CHOL_HAMOED_SUKKOT", "CHANUKAH", "PURIM", "PUBLIC_FAST"], none=["PRAYING_ALONE"])
 TORAH_READING = PLAN(
     dropped={"לפני הוצאת ספר תורה ביום שיש בו תחנון אומרים:", "ביום שאין בו תחנון אומרים:"},
     inline={},
@@ -117,11 +119,12 @@ HALLEL = PLAN(
 )
 
 SECTION_CONDITIONS = {
+    "shacharit_amida_repetition": WITH_CONGREGATION,
     "shacharit_vidui": WITH_TACHANUN,
     "shacharit_hallel": HALLEL_DAYS,
     "shacharit_torah_reading": TORAH_READING_DAYS,
     "shacharit_state_of_israel": ISRAEL_DAY,
-    "fast_torah_reading": FAST,
+    "fast_torah_reading": FAST_WITH_CONGREGATION,
     "yom_hashoah": YOM_HASHOAH,
     "shacharit_song_of_the_day": NOT_CHOL_HAMOED,
     "shacharit_kaveh": WITHOUT_MUSAF,
@@ -133,6 +136,7 @@ PLANS = {
     "shacharit_torah_reading": TORAH_READING,
     "shacharit_song_of_the_day": SONG_OF_THE_DAY,
     "shacharit_amida": AMIDA_WITH_ANEINU,
+    "shacharit_vidui": PLAN(dropped=set(), inline={}, ranges=[("בתעניות ציבור אומרים כאן", "בתעניות ציבור אומרים כאן", FAST)]),
     "fast_torah_reading": PLAN(dropped={"קריאת התורה לתענית ציבור"}, inline={}, ranges=[]),
     "shacharit_pesukei_dezimra": PLAN(
         dropped={"בעשרת ימי תשובה מוסיפים"}, inline={}, ranges=[("שיר המעלות ממעמקים", "שיר המעלות ממעמקים", ASERET)]

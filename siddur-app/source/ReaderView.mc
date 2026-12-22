@@ -83,6 +83,10 @@ class ReaderView extends WatchUi.View {
         jumpTo(book.nextHeadingAfter(topLine));
     }
 
+    function jumpToNextSubheadingFrom(line as Number) as Void {
+        jumpTo(book.nextSubheadingAfter(line));
+    }
+
     function setMode(newMode as Number) as Void {
         mode = newMode;
         stopAuto();
@@ -168,8 +172,9 @@ class ReaderView extends WatchUi.View {
     }
 
     private function drawLine(dc as Graphics.Dc, line as String, y as Number) as Void {
-        if (HebrewPainter.isHeading(line)) {
-            dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
+        var isHeading = HebrewPainter.isHeading(line);
+        if (isHeading || HebrewPainter.isSubheading(line)) {
+            dc.setColor(isHeading ? Graphics.COLOR_YELLOW : Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
             HebrewPainter.drawCentered(dc, _largeFont, GlyphMetrics.LARGE, HebrewPainter.textOf(line), y - HEADING_RAISE);
         } else {
             dc.setColor(HebrewPainter.isAnyNote(line) ? NOTE_COLOR : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);

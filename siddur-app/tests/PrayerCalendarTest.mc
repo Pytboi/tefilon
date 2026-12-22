@@ -8,21 +8,21 @@ const OUTSIDE_JERUSALEM = false;
 
 (:test)
 function anOrdinaryWinterMondayHasOnlyItsWeekdayAndTheRainRequest(logger as Test.Logger) as Boolean {
-    var expected = PrayerFlags.MONDAY | PrayerFlags.MONDAY_THURSDAY | PrayerFlags.REQUEST_RAIN | PrayerFlags.LEAP_YEAR;
+    var expected = PrayerFlags.MONDAY | PrayerFlags.REQUEST_RAIN | PrayerFlags.LEAP_YEAR;
     Test.assertEqualMessage(PrayerCalendar.flagsFor(2026, 12, 21, IN_ISRAEL, OUTSIDE_JERUSALEM), expected, "11 Tevet 5787");
     return true;
 }
 
 (:test)
 function chanukahDaysOmitTachanunAndKeepTheRainRequest(logger as Test.Logger) as Boolean {
-    var expected = PrayerFlags.MONDAY | PrayerFlags.MONDAY_THURSDAY | PrayerFlags.REQUEST_RAIN | PrayerFlags.CHANUKAH | PrayerFlags.NO_TACHANUN | PrayerFlags.LEAP_YEAR;
+    var expected = PrayerFlags.MONDAY | PrayerFlags.REQUEST_RAIN | PrayerFlags.CHANUKAH | PrayerFlags.NO_TACHANUN | PrayerFlags.LEAP_YEAR;
     Test.assertEqualMessage(PrayerCalendar.flagsFor(2026, 12, 7, IN_ISRAEL, OUTSIDE_JERUSALEM), expected, "3 Chanukah 5787");
     return true;
 }
 
 (:test)
 function fastOfGedaliahFallsInTheTenDaysOfRepentanceWithDew(logger as Test.Logger) as Boolean {
-    var expected = PrayerFlags.MONDAY | PrayerFlags.MONDAY_THURSDAY | PrayerFlags.MORID_HATAL | PrayerFlags.ASERET_YEMEI_TESHUVA
+    var expected = PrayerFlags.MONDAY | PrayerFlags.MORID_HATAL | PrayerFlags.ASERET_YEMEI_TESHUVA
         | PrayerFlags.PUBLIC_FAST | PrayerFlags.FAST_GEDALIAH_OR_TEVET | PrayerFlags.LEAP_YEAR;
     Test.assertEqualMessage(PrayerCalendar.flagsFor(2026, 9, 14, IN_ISRAEL, OUTSIDE_JERUSALEM), expected, "3 Tishrei 5787");
     return true;
@@ -46,8 +46,7 @@ function cholHamoedPesachInIsraelHasDewNoRainRequestAndNoTachanun(logger as Test
 
 (:test)
 function shabbatIsMarkedAsShabbat(logger as Test.Logger) as Boolean {
-    var flags = PrayerCalendar.flagsFor(2026, 12, 19, IN_ISRAEL, OUTSIDE_JERUSALEM);
-    Test.assertMessage((flags & PrayerFlags.REST_DAY) != 0, "9 Tevet 5787 is a Saturday");
+    Test.assertMessage(PrayerCalendar.isRestDay(2026, 12, 19, IN_ISRAEL), "9 Tevet 5787 is a Saturday");
     return true;
 }
 
@@ -101,7 +100,7 @@ function hoshanaRabbaIsTheSeventhDayOfSukkot(logger as Test.Logger) as Boolean {
 (:test)
 function outsideIsraelTheSixteenthIsYomTovAndHasNoSukkotDayBits(logger as Test.Logger) as Boolean {
     var flags = PrayerCalendar.flagsFor(2026, 9, 27, ABROAD, OUTSIDE_JERUSALEM);
-    Test.assertMessage((flags & PrayerFlags.REST_DAY) != 0, "16 Tishrei abroad");
+    Test.assertMessage(PrayerCalendar.isRestDay(2026, 9, 27, ABROAD), "16 Tishrei abroad");
     Test.assertEqualMessage(flags & SUKKOT_DAY_BITS, 0, "no counted day");
     return true;
 }
@@ -155,5 +154,29 @@ function theHallelSettingRemovesTheHallelOfIsraelDaysOnly(logger as Test.Logger)
     Test.assertEqualMessage(PrayerDay.withSettings(israelDay, false, false), PrayerFlags.ISRAEL_DAY | PrayerFlags.WEDNESDAY, "setting off");
     Test.assertEqualMessage(PrayerDay.withSettings(israelDay, false, true), israelDay, "setting on");
     Test.assertEqualMessage(PrayerDay.withSettings(PrayerFlags.WEDNESDAY, true, true), PrayerFlags.WEDNESDAY | PrayerFlags.MOURNER_HOUSE, "mourner house");
+    return true;
+}
+
+(:test)
+function theNinthOfAvHasItsOwnFlag(logger as Test.Logger) as Boolean {
+    var flags = PrayerCalendar.flagsFor(2027, 8, 12, IN_ISRAEL, OUTSIDE_JERUSALEM);
+    Test.assertMessage((flags & PrayerFlags.PUBLIC_FAST) != 0, "9 Av 5787 is a fast");
+    Test.assertMessage((flags & PrayerFlags.NINTH_OF_AV) != 0, "9 Av 5787");
+    return true;
+}
+
+(:test)
+function aFastInTheCalendarNeedsNoSettingAndTheSettingAddsAFastToAnyDay(logger as Test.Logger) as Boolean {
+    var fastDay = PrayerFlags.SUNDAY | PrayerFlags.PUBLIC_FAST | PrayerFlags.FAST_GEDALIAH_OR_TEVET;
+    Test.assertEqualMessage(PrayerDay.withPublicFast(fastDay, false), fastDay, "a calendar fast with the setting off");
+    Test.assertEqualMessage(PrayerDay.withPublicFast(PrayerFlags.SUNDAY, true), PrayerFlags.SUNDAY | PrayerFlags.PUBLIC_FAST, "setting on");
+    Test.assertEqualMessage(PrayerDay.withPublicFast(PrayerFlags.SUNDAY, false), PrayerFlags.SUNDAY, "an ordinary day");
+    return true;
+}
+
+(:test)
+function thePrayingAloneSettingAddsOnlyItsOwnFlag(logger as Test.Logger) as Boolean {
+    Test.assertEqualMessage(PrayerDay.withPrayingAlone(PrayerFlags.SUNDAY, true), PrayerFlags.SUNDAY | PrayerFlags.PRAYING_ALONE, "alone");
+    Test.assertEqualMessage(PrayerDay.withPrayingAlone(PrayerFlags.SUNDAY, false), PrayerFlags.SUNDAY, "with a congregation");
     return true;
 }

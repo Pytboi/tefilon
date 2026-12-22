@@ -14,9 +14,9 @@ import siddur_build.weekday_conditions
 SOURCES = pathlib.Path(__file__).resolve().parent.parent / "sources"
 CONDITION = siddur_build.day_conditions.condition
 FAST = CONDITION(all=["PUBLIC_FAST"])
-LONG_TEXT_FASTS = CONDITION(any=["FAST_GEDALIAH_OR_TEVET", "SEVENTEEN_TAMMUZ"])
+LONG_TEXT_FASTS = CONDITION(all=["PUBLIC_FAST"], any=["FAST_GEDALIAH_OR_TEVET", "SEVENTEEN_TAMMUZ"])
 SHORT_TEXT_FASTS = CONDITION(all=["PUBLIC_FAST"], none=["FAST_GEDALIAH_OR_TEVET", "SEVENTEEN_TAMMUZ"])
-NINTH_OF_AV = CONDITION(all=["PUBLIC_FAST"], none=["FAST_GEDALIAH_OR_TEVET", "FAST_ESTHER", "SEVENTEEN_TAMMUZ"])
+NINTH_OF_AV = CONDITION(all=["PUBLIC_FAST", "NINTH_OF_AV"])
 FASTS_WITH_AVINU_MALKEINU = CONDITION(any=["ASERET_YEMEI_TESHUVA", "FAST_GEDALIAH_OR_TEVET", "FAST_ESTHER", "SEVENTEEN_TAMMUZ"])
 PLANS = {**siddur_build.shacharit_conditions.PLANS, **siddur_build.weekday_conditions.PLANS}
 
@@ -87,7 +87,7 @@ def test_the_priestly_blessing_of_a_fast_day_mincha_is_only_said_on_public_fasts
 
 def test_the_torah_reading_of_a_fast_day_has_its_own_section_in_shacharit_and_mincha():
     for sections in [siddur_build.build_app_texts.shacharit_sections(), siddur_build.build_app_texts.mincha_sections()]:
-        assert _section_named(sections, "קריאת התורה לתענית")[2] == FAST
+        assert _section_named(sections, "קריאת התורה לתענית")[2] == CONDITION(all=["PUBLIC_FAST"], none=["PRAYING_ALONE"])
 
 
 def test_the_torah_reading_of_a_fast_day_follows_the_torah_reading_prayers_in_shacharit():
@@ -109,3 +109,24 @@ def test_avinu_malkeinu_is_said_on_the_four_fasts_that_are_not_the_ninth_of_av_a
         plan = PLANS[name]
         assert plan.ranges[0][2] == FASTS_WITH_AVINU_MALKEINU
     assert siddur_build.weekday_conditions.ADDS_AFTER_AMIDA == CONDITION(any=["ASERET_YEMEI_TESHUVA", "NO_TACHANUN", "FAST_GEDALIAH_OR_TEVET", "FAST_ESTHER", "SEVENTEEN_TAMMUZ"])
+
+
+def test_nachem_is_said_in_mincha_only_on_the_ninth_of_av():
+    paragraphs = _planned("mincha_amida")
+    assert _condition_of(paragraphs, "בתשעה באב אומרים") == NINTH_OF_AV
+    assert _condition_of(paragraphs, "מנחם ציון בבנין ירושלים") == NINTH_OF_AV
+    assert _condition_of(paragraphs, "בונה ירושלים") is None
+
+
+def test_nothing_of_a_fast_day_is_shown_on_a_day_that_is_not_a_public_fast():
+    public_fast = siddur_build.day_conditions.bit("PUBLIC_FAST")
+    services = [siddur_build.build_app_texts.shacharit_sections(), siddur_build.build_app_texts.mincha_sections(), siddur_build.build_app_texts.arvit_sections()]
+    paragraphs = [paragraph for sections in services for section in sections if len(section) == 2 for paragraph in section[1]]
+    for words in ["עננו אבינו עננו", "נחם יהוה אלהינו"]:
+        found = [paragraph for paragraph in paragraphs if siddur_build.hebrew_codec.encode(words) in _letters(paragraph)]
+        assert found, words
+        assert all(paragraph.condition.all_mask & public_fast for paragraph in found), words
+
+
+def _letters(paragraph):
+    return "".join(code for code in getattr(paragraph, "text", paragraph) if not siddur_build.hebrew_codec.is_mark(code))

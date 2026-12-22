@@ -1,8 +1,6 @@
 import Toybox.Lang;
 
 module PrayerCalendar {
-    const MONDAY_NUMBER = 1;
-    const THURSDAY_NUMBER = 4;
     const ISRAEL_DAYS = DayFlags.YOM_HAATZMAUT | DayFlags.YOM_YERUSHALAYIM;
     const DAY_AFTER_KIPPUR = 11;
     const FIRST_COUNTED_SUKKOT_DAY_OF_MONTH = 16;
@@ -16,28 +14,29 @@ module PrayerCalendar {
         return weekdayFlags(weekday)
             | seasonFlags(month, day, gregorianYear, gregorianMonth, gregorianDay, inIsrael)
             | festivalFlags(calendar, month, day, inJerusalem)
-            | carry(calendar, DayFlags.SHABBAT | DayFlags.YOM_TOV, PrayerFlags.REST_DAY)
             | fastFlags(calendar, month, day)
             | leapYearFlag(date[0] as Number);
     }
 
     function eveningFlagsFor(gregorianYear as Number, gregorianMonth as Number, gregorianDay as Number, inIsrael as Boolean, inJerusalem as Boolean) as Number {
         var tomorrow = GregorianDays.dateFromFixed(GregorianDays.fixedFromDate(gregorianYear, gregorianMonth, gregorianDay) + 1);
-        var today = flagsFor(gregorianYear, gregorianMonth, gregorianDay, inIsrael, inJerusalem);
         var next = flagsFor(tomorrow[0], tomorrow[1], tomorrow[2], inIsrael, inJerusalem);
-        return next | motzeiFlag(today, next);
+        var wasRestDay = isRestDay(gregorianYear, gregorianMonth, gregorianDay, inIsrael);
+        return next | motzeiFlag(wasRestDay, isRestDay(tomorrow[0], tomorrow[1], tomorrow[2], inIsrael));
     }
 
-    function motzeiFlag(today as Number, next as Number) as Number {
-        var wasRestDay = (today & PrayerFlags.REST_DAY) != 0;
-        var isRestDay = (next & PrayerFlags.REST_DAY) != 0;
-        return wasRestDay && !isRestDay ? PrayerFlags.MOTZEI_SHABBAT_YOM_TOV : 0;
+    function isRestDay(gregorianYear as Number, gregorianMonth as Number, gregorianDay as Number, inIsrael as Boolean) as Boolean {
+        var date = HebrewDate.fromGregorian(gregorianYear, gregorianMonth, gregorianDay);
+        var calendar = DayFlags.forDate(date[0] as Number, date[1] as Number, date[2] as Number, inIsrael);
+        return (calendar & (DayFlags.SHABBAT | DayFlags.YOM_TOV)) != 0;
+    }
+
+    function motzeiFlag(wasRestDay as Boolean, nextIsRestDay as Boolean) as Number {
+        return wasRestDay && !nextIsRestDay ? PrayerFlags.MOTZEI_SHABBAT_YOM_TOV : 0;
     }
 
     function weekdayFlags(weekday as Number) as Number {
-        var isMondayOrThursday = weekday == MONDAY_NUMBER || weekday == THURSDAY_NUMBER;
-        var dayBit = weekday < HebrewDate.SATURDAY ? PrayerFlags.SUNDAY << weekday : 0;
-        return dayBit | (isMondayOrThursday ? PrayerFlags.MONDAY_THURSDAY : 0);
+        return weekday < HebrewDate.SATURDAY ? PrayerFlags.SUNDAY << weekday : 0;
     }
 
     function seasonFlags(month as Number, day as Number, gregorianYear as Number, gregorianMonth as Number, gregorianDay as Number, inIsrael as Boolean) as Number {
@@ -111,6 +110,8 @@ module PrayerCalendar {
                 return PrayerFlags.FAST_ESTHER;
             case HebrewMonths.TAMMUZ:
                 return PrayerFlags.SEVENTEEN_TAMMUZ;
+            case HebrewMonths.AV:
+                return PrayerFlags.NINTH_OF_AV;
         }
         return 0;
     }

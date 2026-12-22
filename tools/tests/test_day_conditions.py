@@ -27,11 +27,11 @@ def test_registry_gives_the_same_tag_to_equal_conditions():
     assert registry.tag_for(summer) == first
 
 
-def test_tag_is_a_marker_followed_by_one_printable_character():
+def test_tag_is_a_marker_followed_by_two_printable_characters():
     registry = siddur_build.day_conditions.ConditionRegistry()
     tag = registry.tag_for(siddur_build.day_conditions.condition(all=["PURIM"]))
-    assert tag == "~0"
-    assert registry.tag_for(siddur_build.day_conditions.condition(all=["CHANUKAH"])) == "~1"
+    assert tag == "~!!"
+    assert registry.tag_for(siddur_build.day_conditions.condition(all=["CHANUKAH"])) == "~!\""
 
 
 def test_monkey_c_source_lists_masks_in_tag_order_and_flag_bits():
@@ -96,3 +96,8 @@ def test_when_one_any_set_is_inside_the_other_the_smaller_set_is_enough():
     narrow = siddur_build.day_conditions.condition(any=["PURIM", "CHANUKAH"])
     assert siddur_build.day_conditions.both(wide, narrow) == narrow
     assert siddur_build.day_conditions.both(narrow, wide) == narrow
+
+
+def test_the_id_of_a_tag_is_the_place_of_its_condition():
+    for condition_id in [0, 1, 93, 94, 200]:
+        assert siddur_build.day_conditions.id_of(siddur_build.day_conditions.tag_of(condition_id)) == condition_id

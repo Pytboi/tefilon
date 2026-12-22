@@ -4,8 +4,11 @@ import Toybox.WatchUi;
 
 class ReaderDelegate extends WatchUi.BehaviorDelegate {
     const LONG_PRESS_MS = 700;
+    const DOUBLE_PRESS_MS = 350;
     private var _view as ReaderView;
     private var _enterPressedAt as Number or Null = null;
+    private var _downPressedAt as Number or Null = null;
+    private var _lineBeforeDown as Number = 0;
 
     function initialize(view as ReaderView) {
         BehaviorDelegate.initialize();
@@ -15,16 +18,26 @@ class ReaderDelegate extends WatchUi.BehaviorDelegate {
     function onNextPage() as Boolean {
         if (_view.mode == ScrollMode.AUTO) {
             _view.changeAutoSpeed(-_view.AUTO_STEP_MS);
+        } else if (isSecondPress()) {
+            _downPressedAt = null;
+            _view.jumpToNextSubheadingFrom(_lineBeforeDown);
         } else {
+            _downPressedAt = System.getTimer();
+            _lineBeforeDown = _view.topLine;
             _view.scrollBy(_view.scrollStep());
         }
         return true;
+    }
+
+    private function isSecondPress() as Boolean {
+        return _downPressedAt != null && System.getTimer() - _downPressedAt <= DOUBLE_PRESS_MS;
     }
 
     function onPreviousPage() as Boolean {
         if (_view.mode == ScrollMode.AUTO) {
             _view.changeAutoSpeed(_view.AUTO_STEP_MS);
         } else {
+            _downPressedAt = null;
             _view.scrollBy(-_view.scrollStep());
         }
         return true;

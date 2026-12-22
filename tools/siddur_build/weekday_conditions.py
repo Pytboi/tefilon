@@ -20,6 +20,7 @@ PSALM_FOR_DAYS_WITHOUT_TACHANUN = ("יהי שם יהוה מברך", "יהי שם
 AFTER_AMIDA_RUBRICS = {"בעשרת ימי תשובה אומרים:", "בימים שאין בהם תחנון אומרים"}
 
 SECTION_CONDITIONS = {
+    "mincha_amida_repetition": SHACHARIT.WITH_CONGREGATION,
     "shacharit_amida_afterword": ADDS_AFTER_AMIDA,
     "mincha_amida_afterword": ADDS_AFTER_AMIDA,
 }
@@ -32,7 +33,10 @@ PLANS = {
     ),
     "mincha_amida": SHACHARIT.AMIDA_WITH_ANEINU._replace(
         dropped=SHACHARIT.AMIDA.dropped | {"בעשרת ימי תשובה אומרים:"},
-        ranges=SHACHARIT.AMIDA_WITH_ANEINU.ranges + [("ברכת כהנים", "ואני אברכם", PUBLIC_FAST)],
+        ranges=SHACHARIT.AMIDA_WITH_ANEINU.ranges + [
+            ("בתשעה באב אומרים", "מנחם ציון בבנין ירושלים", SHACHARIT.NINTH_OF_AV),
+            ("ברכת כהנים", "ואני אברכם", PUBLIC_FAST),
+        ],
     ),
     "mincha_amida_afterword": PLAN(dropped=AFTER_AMIDA_RUBRICS, inline={}, ranges=[AVINU_MALKEINU, PSALM_FOR_DAYS_WITHOUT_TACHANUN]),
     "mincha_vidui": PLAN(

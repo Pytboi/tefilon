@@ -32,13 +32,13 @@ def _encoded(text):
 def test_the_flags_of_the_modern_days_fit_in_a_watch_number():
     names = siddur_build.day_conditions.FLAG_NAMES
     assert len(names) <= 31
-    for name in ["ISRAEL_DAY", "ISRAEL_DAY_HALLEL", "YOM_HASHOAH", "REST_DAY"]:
+    for name in ["ISRAEL_DAY", "ISRAEL_DAY_HALLEL", "YOM_HASHOAH", "PRAYING_ALONE", "NINTH_OF_AV"]:
         assert name in names
 
 
 def test_flags_nothing_reads_are_gone():
     names = siddur_build.day_conditions.FLAG_NAMES
-    for name in ["HOSHANA_RABBA", "NINTH_AV_OR_YOM_KIPPUR", "SHABBAT", "YOM_TOV"]:
+    for name in ["HOSHANA_RABBA", "NINTH_AV_OR_YOM_KIPPUR", "SHABBAT", "YOM_TOV", "REST_DAY", "MONDAY_THURSDAY"]:
         assert name not in names
 
 

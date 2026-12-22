@@ -49,6 +49,8 @@ SONG_OF_THE_DAY = SHACHARIT.SONG_OF_THE_DAY._replace(
 )
 
 SECTION_CONDITIONS = {
+    "musaf_rosh_chodesh_repetition": siddur_build.day_conditions.both(ROSH_CHODESH, SHACHARIT.WITH_CONGREGATION),
+    "musaf_chol_hamoed_repetition": siddur_build.day_conditions.both(CHOL_HAMOED, SHACHARIT.WITH_CONGREGATION),
     "musaf_rosh_chodesh": ROSH_CHODESH,
     "musaf_chol_hamoed": CHOL_HAMOED,
     "musaf_amida_afterword": MUSAF_DAYS,

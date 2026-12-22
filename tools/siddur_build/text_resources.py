@@ -7,8 +7,10 @@ import siddur_build.page_layout
 import siddur_build.visual_order
 
 HEADING_MARK = "#"
+SUBHEADING_MARK = "$"
 KIND_MARKERS = {siddur_build.note_markup.NOTE: "^", siddur_build.note_markup.ESSENTIAL_NOTE: "*"}
 DEFAULT_CHUNK_SIZE = 120
+SUBHEADINGS_PART = "subs"
 
 
 def lay_out(sections, width, measure, tag_for=None):
@@ -26,10 +28,15 @@ def heading_condition_ids(lines, headings):
     return [_condition_id(lines[line_index]) for line_index, _ in headings]
 
 
+def subheading_table(lines):
+    indexes = [index for index, line in enumerate(lines) if _split_tag(line)[1].startswith(SUBHEADING_MARK)]
+    return [indexes, [_condition_id(lines[index]) for index in indexes]]
+
+
 def stored_line(line):
     tag, text = _split_tag(line)
-    if text.startswith(HEADING_MARK):
-        return tag + HEADING_MARK + siddur_build.visual_order.to_visual(text[len(HEADING_MARK):])
+    if text.startswith((HEADING_MARK, SUBHEADING_MARK)):
+        return tag + text[0] + siddur_build.visual_order.to_visual(text[1:])
     return tag + siddur_build.visual_order.to_visual(text)
 
 
@@ -42,7 +49,7 @@ def chunk_json(lines):
 
 
 def resources_xml(chunk_counts):
-    entries = [_json_data_entry(name, index) for name, count in chunk_counts.items() for index in range(count)]
+    entries = [_json_data_entry(name, part) for name, count in chunk_counts.items() for part in [*range(count), SUBHEADINGS_PART]]
     return "<resources>\n" + "\n".join(entries) + "\n</resources>\n"
 
 
@@ -55,6 +62,7 @@ def monkey_c_table(name, chunk_count, line_count, headings, condition_ids=None, 
         "",
         f"module {name.capitalize()} {{",
         f"    function chunkIds() as Array {{ return [{chunk_ids}]; }}",
+        f"    function subheadingsId() {{ return Rez.JsonData.{name}_{SUBHEADINGS_PART}; }}",
         f"    function lineCount() as Number {{ return {line_count}; }}",
         f"    function chunkSize() as Number {{ return {chunk_size}; }}",
         f"    function headingLines() as Array {{ return [{heading_lines}]; }}",
@@ -77,6 +85,9 @@ def _paragraph_lines(paragraphs, width, measure, tag_for, section_condition):
     lines = []
     for paragraph in paragraphs:
         tag = _tag_for(_effective_condition(paragraph, section_condition), tag_for) + _kind_marker(paragraph)
+        if _is_subheading(paragraph):
+            lines.append(tag + SUBHEADING_MARK + paragraph.text)
+            continue
         wrapped = siddur_build.page_layout.paginate([_text_of(paragraph)], [width], measure)
         lines.extend(tag + line for page in wrapped for line in page)
     return lines
@@ -93,7 +104,7 @@ def _tag_for(condition, tag_for):
 
 def _condition_id(line):
     tag, _ = _split_tag(line)
-    return ord(tag[1]) - siddur_build.day_conditions.FIRST_TAG_CODE if tag.startswith(siddur_build.day_conditions.TAG_MARKER) else -1
+    return siddur_build.day_conditions.id_of(tag) if tag.startswith(siddur_build.day_conditions.TAG_MARKER) else -1
 
 
 def _condition_list(condition_ids, headings):
@@ -107,10 +118,14 @@ def _text_of(paragraph):
 def _split_tag(line):
     length = 0
     if line.startswith(siddur_build.day_conditions.TAG_MARKER):
-        length = 2
+        length = siddur_build.day_conditions.TAG_LENGTH
     if line[length:length + 1] in KIND_MARKERS.values():
         length += 1
     return line[:length], line[length:]
+
+
+def _is_subheading(paragraph):
+    return getattr(paragraph, "kind", None) == siddur_build.note_markup.SUBHEADING
 
 
 def _kind_marker(paragraph):

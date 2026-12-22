@@ -3,6 +3,7 @@ import re
 PRAYER = "prayer"
 NOTE = "note"
 ESSENTIAL_NOTE = "essential"
+SUBHEADING = "subheading"
 
 SMALL_TAG = re.compile(r"(</?small>)")
 ANY_TAG = re.compile(r"<[^>]+>")

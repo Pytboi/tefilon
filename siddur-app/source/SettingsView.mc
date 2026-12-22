@@ -9,6 +9,8 @@ module Settings {
     const NOTES_INDEX = 3;
     const SPEED_INDEX = 4;
     const HALLEL_INDEX = 5;
+    const PUBLIC_FAST_INDEX = 6;
+    const ALONE_INDEX = 7;
     const SPEED_STEPS_MS = [6000, 3000, 1500];
     const MEDIUM_SPEED = 1;
 
@@ -19,7 +21,9 @@ module Settings {
             PrayerDay.setting(PrayerDay.MOURNER_HOUSE_KEY, false) ? UiText.MOURNER_YES : UiText.MOURNER_NO,
             PrayerDay.setting(PrayerDay.SHOW_NOTES_KEY, true) ? UiText.NOTES_SHOWN : UiText.NOTES_HIDDEN,
             [UiText.SPEED_SLOW, UiText.SPEED_MEDIUM, UiText.SPEED_FAST][speedStep()],
-            PrayerDay.setting(PrayerDay.ISRAEL_DAY_HALLEL_KEY, true) ? UiText.ISRAEL_HALLEL_YES : UiText.ISRAEL_HALLEL_NO
+            PrayerDay.setting(PrayerDay.ISRAEL_DAY_HALLEL_KEY, true) ? UiText.ISRAEL_HALLEL_YES : UiText.ISRAEL_HALLEL_NO,
+            PrayerDay.setting(PrayerDay.PUBLIC_FAST_KEY, false) ? UiText.PUBLIC_FAST_YES : UiText.PUBLIC_FAST_NO,
+            PrayerDay.setting(PrayerDay.PRAYING_ALONE_KEY, false) ? UiText.ALONE_YES : UiText.ALONE_NO
         ];
     }
 
@@ -53,6 +57,10 @@ module Settings {
                 return PrayerDay.SHOW_NOTES_KEY;
             case HALLEL_INDEX:
                 return PrayerDay.ISRAEL_DAY_HALLEL_KEY;
+            case PUBLIC_FAST_INDEX:
+                return PrayerDay.PUBLIC_FAST_KEY;
+            case ALONE_INDEX:
+                return PrayerDay.PRAYING_ALONE_KEY;
         }
         return PrayerDay.MOURNER_HOUSE_KEY;
     }

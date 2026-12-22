@@ -67,7 +67,7 @@ def test_plain_paragraphs_are_not_tagged_even_when_a_tagger_is_given():
 
 
 def test_stored_line_keeps_the_tag_in_front_and_reverses_the_text():
-    assert siddur_build.text_resources.stored_line("~7AB CD") == "~7DC BA"
+    assert siddur_build.text_resources.stored_line("~!7AB CD") == "~!7DC BA"
 
 
 def _tag_by_all_mask(condition):
@@ -90,7 +90,7 @@ def test_a_conditional_paragraph_inside_a_conditional_section_needs_both_conditi
 
 
 def test_heading_condition_ids_follow_the_tag_of_each_heading_line():
-    lines = ["~3#A", "x", "#B", "y"]
+    lines = ["~!$#A", "x", "#B", "y"]
     headings = [(0, "A"), (2, "B")]
     assert siddur_build.text_resources.heading_condition_ids(lines, headings) == [3, -1]
 
@@ -113,5 +113,20 @@ def test_note_lines_carry_a_kind_marker_after_the_condition_tag():
 
 
 def test_stored_line_keeps_condition_tag_and_kind_marker_in_front():
-    assert siddur_build.text_resources.stored_line("~3^AB CD") == "~3^DC BA"
+    assert siddur_build.text_resources.stored_line("~!3^AB CD") == "~!3^DC BA"
     assert siddur_build.text_resources.stored_line("*AB") == "*BA"
+
+
+def test_a_subheading_is_one_marked_line_that_is_never_wrapped():
+    subheading = siddur_build.conditional_text.ConditionalParagraph("AA BB CC", None, siddur_build.note_markup.SUBHEADING)
+    lines, headings = siddur_build.text_resources.lay_out([("T", [subheading, "DD"])], 5, _one_per_code)
+    assert lines == ["#T", "$AA BB CC", "DD"]
+    assert headings == [(0, "T")]
+
+
+def test_the_subheading_table_lists_lines_and_condition_ids():
+    assert siddur_build.text_resources.subheading_table(["#A", "$B", "x", "~!$$C"]) == [[1, 3], [-1, 3]]
+
+
+def test_a_stored_subheading_keeps_its_mark_in_front():
+    assert siddur_build.text_resources.stored_line("~!3$AB CD") == "~!3$DC BA"

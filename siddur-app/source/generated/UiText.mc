@@ -34,4 +34,8 @@ module UiText {
     const MOURNER_NO = "AM :MBA @JB";
     const ISRAEL_HALLEL_YES = "PL :@FAOWS MME";
     const ISRAEL_HALLEL_NO = "AM :@FAOWS MME";
+    const PUBLIC_FAST_YES = "PL :YFBJW @JQS@";
+    const PUBLIC_FAST_NO = "AM :YFBJW @JQS@";
+    const ALONE_YES = "PL :DJHJ @MJU@";
+    const ALONE_NO = "AM :DJHJ @MJU@";
 }

@@ -4,10 +4,10 @@ Condition = collections.namedtuple("Condition", "all_mask any_mask none_mask")
 
 FLAG_NAMES = [
     "MORID_HATAL", "REQUEST_RAIN", "ROSH_CHODESH", "CHOL_HAMOED_PESACH", "CHOL_HAMOED_SUKKOT",
-    "CHANUKAH", "PURIM", "PUBLIC_FAST", "ASERET_YEMEI_TESHUVA", "NO_TACHANUN", "MONDAY_THURSDAY",
+    "CHANUKAH", "PURIM", "PUBLIC_FAST", "ASERET_YEMEI_TESHUVA", "NO_TACHANUN", "NINTH_OF_AV",
     "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY",
     "FAST_GEDALIAH_OR_TEVET", "DAY_AFTER_YOM_KIPPUR", "FAST_ESTHER", "SEVENTEEN_TAMMUZ",
-    "MOURNER_HOUSE", "REST_DAY", "MOTZEI_SHABBAT_YOM_TOV",
+    "MOURNER_HOUSE", "PRAYING_ALONE", "MOTZEI_SHABBAT_YOM_TOV",
     "SUKKOT_DAY_BIT_1", "SUKKOT_DAY_BIT_2", "SUKKOT_DAY_BIT_4", "LEAP_YEAR",
     "ISRAEL_DAY", "ISRAEL_DAY_HALLEL", "YOM_HASHOAH",
 ]
@@ -15,7 +15,9 @@ SUKKOT_DAY_BITS = ["SUKKOT_DAY_BIT_1", "SUKKOT_DAY_BIT_2", "SUKKOT_DAY_BIT_4"]
 FIRST_COUNTED_SUKKOT_DAY = 2
 
 TAG_MARKER = "~"
-FIRST_TAG_CODE = 48
+FIRST_TAG_CODE = 33
+TAG_BASE = 94
+TAG_LENGTH = 3
 
 
 def bit(name):
@@ -40,6 +42,15 @@ def both(first, second):
     return Condition(first.all_mask | second.all_mask, _either_one_of(first.any_mask, second.any_mask), first.none_mask | second.none_mask)
 
 
+def tag_of(condition_id):
+    high, low = divmod(condition_id, TAG_BASE)
+    return TAG_MARKER + chr(FIRST_TAG_CODE + high) + chr(FIRST_TAG_CODE + low)
+
+
+def id_of(tag):
+    return (ord(tag[1]) - FIRST_TAG_CODE) * TAG_BASE + ord(tag[2]) - FIRST_TAG_CODE
+
+
 def _either_one_of(first, second):
     if first and second and first & second != min(first, second, key=_size_of):
         raise ValueError("two conditions that each need one of several flags cannot be merged")
@@ -57,7 +68,7 @@ class ConditionRegistry:
     def tag_for(self, condition):
         if condition not in self._conditions:
             self._conditions.append(condition)
-        return TAG_MARKER + chr(FIRST_TAG_CODE + self._conditions.index(condition))
+        return tag_of(self._conditions.index(condition))
 
     def monkey_c_source(self):
         masks = [("ALL", 0), ("ANY", 1), ("NONE", 2)]

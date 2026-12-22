@@ -13,14 +13,14 @@ def _titles(sections):
 
 def test_shacharit_builds_every_section_including_the_part_after_the_amida():
     sections = siddur_build.build_app_texts.shacharit_sections()
-    assert len(sections) == 25
+    assert len(sections) == 26
     assert any(len(section) == 3 for section in sections)
 
 
-def test_mincha_builds_its_seven_sections_with_a_conditional_part_after_the_amida():
+def test_mincha_builds_its_eight_sections_with_a_conditional_part_after_the_amida():
     sections = siddur_build.build_app_texts.mincha_sections()
-    assert len(sections) == 7
-    assert len(sections[3]) == 3
+    assert len(sections) == 8
+    assert len(sections[4]) == 3
 
 
 def test_arvit_builds_its_four_sections():
@@ -29,7 +29,7 @@ def test_arvit_builds_its_four_sections():
 
 def test_the_part_after_the_amida_is_only_shown_when_it_has_something_to_add():
     sections = siddur_build.build_app_texts.mincha_sections()
-    condition = sections[3][2]
+    condition = sections[4][2]
     assert condition.any_mask != 0
 
 
@@ -57,7 +57,7 @@ def test_the_musaf_book_starts_with_a_heading_for_days_without_a_musaf():
 
 def test_every_other_section_of_the_musaf_book_has_a_condition():
     sections = siddur_build.build_app_texts.musaf_sections()
-    assert len(sections) == 9
+    assert len(sections) == 11
     assert all(len(section) == 3 and section[2] is not None for section in sections)
 
 

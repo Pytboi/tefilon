@@ -58,6 +58,7 @@
     <jsonData id="teh_56" filename="text/teh_56.json"/>
     <jsonData id="teh_57" filename="text/teh_57.json"/>
     <jsonData id="teh_58" filename="text/teh_58.json"/>
+    <jsonData id="teh_subs" filename="text/teh_subs.json"/>
     <jsonData id="shac_0" filename="text/shac_0.json"/>
     <jsonData id="shac_1" filename="text/shac_1.json"/>
     <jsonData id="shac_2" filename="text/shac_2.json"/>
@@ -112,6 +113,11 @@
     <jsonData id="shac_51" filename="text/shac_51.json"/>
     <jsonData id="shac_52" filename="text/shac_52.json"/>
     <jsonData id="shac_53" filename="text/shac_53.json"/>
+    <jsonData id="shac_54" filename="text/shac_54.json"/>
+    <jsonData id="shac_55" filename="text/shac_55.json"/>
+    <jsonData id="shac_56" filename="text/shac_56.json"/>
+    <jsonData id="shac_57" filename="text/shac_57.json"/>
+    <jsonData id="shac_subs" filename="text/shac_subs.json"/>
     <jsonData id="mus_0" filename="text/mus_0.json"/>
     <jsonData id="mus_1" filename="text/mus_1.json"/>
     <jsonData id="mus_2" filename="text/mus_2.json"/>
@@ -130,6 +136,12 @@
     <jsonData id="mus_15" filename="text/mus_15.json"/>
     <jsonData id="mus_16" filename="text/mus_16.json"/>
     <jsonData id="mus_17" filename="text/mus_17.json"/>
+    <jsonData id="mus_18" filename="text/mus_18.json"/>
+    <jsonData id="mus_19" filename="text/mus_19.json"/>
+    <jsonData id="mus_20" filename="text/mus_20.json"/>
+    <jsonData id="mus_21" filename="text/mus_21.json"/>
+    <jsonData id="mus_22" filename="text/mus_22.json"/>
+    <jsonData id="mus_subs" filename="text/mus_subs.json"/>
     <jsonData id="minch_0" filename="text/minch_0.json"/>
     <jsonData id="minch_1" filename="text/minch_1.json"/>
     <jsonData id="minch_2" filename="text/minch_2.json"/>
@@ -145,6 +157,11 @@
     <jsonData id="minch_12" filename="text/minch_12.json"/>
     <jsonData id="minch_13" filename="text/minch_13.json"/>
     <jsonData id="minch_14" filename="text/minch_14.json"/>
+    <jsonData id="minch_15" filename="text/minch_15.json"/>
+    <jsonData id="minch_16" filename="text/minch_16.json"/>
+    <jsonData id="minch_17" filename="text/minch_17.json"/>
+    <jsonData id="minch_18" filename="text/minch_18.json"/>
+    <jsonData id="minch_subs" filename="text/minch_subs.json"/>
     <jsonData id="arv_0" filename="text/arv_0.json"/>
     <jsonData id="arv_1" filename="text/arv_1.json"/>
     <jsonData id="arv_2" filename="text/arv_2.json"/>
@@ -156,8 +173,10 @@
     <jsonData id="arv_8" filename="text/arv_8.json"/>
     <jsonData id="arv_9" filename="text/arv_9.json"/>
     <jsonData id="arv_10" filename="text/arv_10.json"/>
+    <jsonData id="arv_subs" filename="text/arv_subs.json"/>
     <jsonData id="dech_0" filename="text/dech_0.json"/>
     <jsonData id="dech_1" filename="text/dech_1.json"/>
+    <jsonData id="dech_subs" filename="text/dech_subs.json"/>
     <jsonData id="zoh_0" filename="text/zoh_0.json"/>
     <jsonData id="zoh_1" filename="text/zoh_1.json"/>
     <jsonData id="zoh_2" filename="text/zoh_2.json"/>
@@ -230,4 +249,5 @@
     <jsonData id="zoh_69" filename="text/zoh_69.json"/>
     <jsonData id="zoh_70" filename="text/zoh_70.json"/>
     <jsonData id="zoh_71" filename="text/zoh_71.json"/>
+    <jsonData id="zoh_subs" filename="text/zoh_subs.json"/>
 </resources>

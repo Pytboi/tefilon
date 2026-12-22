@@ -6,6 +6,7 @@ class TextBook {
     var flags as Number;
     var headingLines as Array = [];
     var headingTitles as Array = [];
+    private var _subheadingLines as Array = [];
     private var _chunkIds as Array;
     private var _lineCount as Number;
     private var _chunkSize as Number;
@@ -34,6 +35,17 @@ class TextBook {
         }
     }
 
+    function keepVisibleSubheadings(table as Array) as Void {
+        var lines = table[0] as Array;
+        var conditionIds = table[1] as Array;
+        for (var i = 0; i < lines.size(); i++) {
+            var conditionId = conditionIds[i] as Number;
+            if (conditionId < 0 || DayCondition.isMet(conditionId, flags)) {
+                _subheadingLines.add(lines[i]);
+            }
+        }
+    }
+
     function lineCount() as Number {
         return _lineCount;
     }
@@ -55,12 +67,23 @@ class TextBook {
     }
 
     function nextHeadingAfter(lineIndex as Number) as Number {
-        for (var i = 0; i < headingLines.size(); i++) {
-            if (headingLines[i] > lineIndex) {
-                return headingLines[i];
+        return firstAfter(headingLines, lineIndex, lineIndex);
+    }
+
+    function nextSubheadingAfter(lineIndex as Number) as Number {
+        var heading = firstAfter(headingLines, lineIndex, _lineCount);
+        var subheading = firstAfter(_subheadingLines, lineIndex, _lineCount);
+        var next = heading < subheading ? heading : subheading;
+        return next < _lineCount ? next : lineIndex;
+    }
+
+    private function firstAfter(lines as Array, lineIndex as Number, fallback as Number) as Number {
+        for (var i = 0; i < lines.size(); i++) {
+            if (lines[i] > lineIndex) {
+                return lines[i];
             }
         }
-        return lineIndex;
+        return fallback;
     }
 
     private function loadChunk(chunk as Number) as Void {
@@ -73,27 +96,32 @@ class TextBook {
 }
 
 module Books {
+    function withSubheadings(book as TextBook, tableId) as TextBook {
+        book.keepVisibleSubheadings(WatchUi.loadResource(tableId) as Array);
+        return book;
+    }
+
     function musaf() as TextBook {
-        return new TextBook("mus", Mus.chunkIds(), Mus.lineCount(), Mus.chunkSize(), [Mus.headingLines(), Mus.headingTitles(), Mus.headingConditions()], PrayerDay.flags());
+        return withSubheadings(new TextBook("mus", Mus.chunkIds(), Mus.lineCount(), Mus.chunkSize(), [Mus.headingLines(), Mus.headingTitles(), Mus.headingConditions()], PrayerDay.flags()), Mus.subheadingsId());
     }
 
     function mincha() as TextBook {
-        return new TextBook("minch", Minch.chunkIds(), Minch.lineCount(), Minch.chunkSize(), [Minch.headingLines(), Minch.headingTitles(), Minch.headingConditions()], PrayerDay.flags());
+        return withSubheadings(new TextBook("minch", Minch.chunkIds(), Minch.lineCount(), Minch.chunkSize(), [Minch.headingLines(), Minch.headingTitles(), Minch.headingConditions()], PrayerDay.flags()), Minch.subheadingsId());
     }
 
     function arvit() as TextBook {
-        return new TextBook("arv", Arv.chunkIds(), Arv.lineCount(), Arv.chunkSize(), [Arv.headingLines(), Arv.headingTitles(), Arv.headingConditions()], PrayerDay.eveningFlags());
+        return withSubheadings(new TextBook("arv", Arv.chunkIds(), Arv.lineCount(), Arv.chunkSize(), [Arv.headingLines(), Arv.headingTitles(), Arv.headingConditions()], PrayerDay.eveningFlags()), Arv.subheadingsId());
     }
 
     function shaatHadechak() as TextBook {
-        return new TextBook("dech", Dech.chunkIds(), Dech.lineCount(), Dech.chunkSize(), [Dech.headingLines(), Dech.headingTitles(), Dech.headingConditions()], PrayerDay.flags());
+        return withSubheadings(new TextBook("dech", Dech.chunkIds(), Dech.lineCount(), Dech.chunkSize(), [Dech.headingLines(), Dech.headingTitles(), Dech.headingConditions()], PrayerDay.flags()), Dech.subheadingsId());
     }
 
     function shacharit() as TextBook {
-        return new TextBook("shac", Shac.chunkIds(), Shac.lineCount(), Shac.chunkSize(), [Shac.headingLines(), Shac.headingTitles(), Shac.headingConditions()], PrayerDay.flags());
+        return withSubheadings(new TextBook("shac", Shac.chunkIds(), Shac.lineCount(), Shac.chunkSize(), [Shac.headingLines(), Shac.headingTitles(), Shac.headingConditions()], PrayerDay.flags()), Shac.subheadingsId());
     }
 
     function tehillim() as TextBook {
-        return new TextBook("teh", Teh.chunkIds(), Teh.lineCount(), Teh.chunkSize(), [Teh.headingLines(), Teh.headingTitles(), Teh.headingConditions()], PrayerDay.flags());
+        return withSubheadings(new TextBook("teh", Teh.chunkIds(), Teh.lineCount(), Teh.chunkSize(), [Teh.headingLines(), Teh.headingTitles(), Teh.headingConditions()], PrayerDay.flags()), Teh.subheadingsId());
     }
 }

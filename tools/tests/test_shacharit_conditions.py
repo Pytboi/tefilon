@@ -65,5 +65,5 @@ def test_the_supplication_before_the_torah_depends_on_whether_tachanun_is_said()
 
 def test_the_torah_reading_section_is_limited_to_the_days_the_torah_is_read():
     condition = siddur_build.shacharit_conditions.SECTION_CONDITIONS["shacharit_torah_reading"]
-    expected = ["MONDAY_THURSDAY", "ROSH_CHODESH", "CHOL_HAMOED_PESACH", "CHOL_HAMOED_SUKKOT", "CHANUKAH", "PURIM", "PUBLIC_FAST"]
-    assert condition == siddur_build.day_conditions.condition(any=expected)
+    expected = ["MONDAY", "THURSDAY", "ROSH_CHODESH", "CHOL_HAMOED_PESACH", "CHOL_HAMOED_SUKKOT", "CHANUKAH", "PURIM", "PUBLIC_FAST"]
+    assert condition == siddur_build.day_conditions.condition(any=expected, none=["PRAYING_ALONE"])

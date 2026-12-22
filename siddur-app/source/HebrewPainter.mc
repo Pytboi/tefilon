@@ -3,8 +3,11 @@ import Toybox.Lang;
 
 module HebrewPainter {
     const HEADING_MARK = 35;
+    const SUBHEADING_MARK = 36;
     const TAG_MARK = 126;
-    const FIRST_TAG_CODE = 48;
+    const FIRST_TAG_CODE = 33;
+    const TAG_BASE = 94;
+    const TAG_LENGTH = 3;
     const NOTE_MARK = 94;
     const ESSENTIAL_NOTE_MARK = 42;
     const FIRST_MARK = 97;
@@ -17,18 +20,21 @@ module HebrewPainter {
     const CENTER_X = 104;
 
     function isHeading(line as String) as Boolean {
-        var body = bodyOf(line);
-        return body.length() > 0 && body.toCharArray()[0].toNumber() == HEADING_MARK;
+        return kindCodeOf(line) == HEADING_MARK;
+    }
+
+    function isSubheading(line as String) as Boolean {
+        return kindCodeOf(line) == SUBHEADING_MARK;
     }
 
     function bodyOf(line as String) as String {
-        var length = (tagId(line) >= 0 ? 2 : 0) + (isAnyNote(line) ? 1 : 0);
+        var length = (tagId(line) >= 0 ? TAG_LENGTH : 0) + (isAnyNote(line) ? 1 : 0);
         return length == 0 ? line : line.substring(length, line.length());
     }
 
     function kindCodeOf(line as String) as Number {
         var chars = line.toCharArray();
-        var index = tagId(line) >= 0 ? 2 : 0;
+        var index = tagId(line) >= 0 ? TAG_LENGTH : 0;
         return chars.size() > index ? chars[index].toNumber() : 0;
     }
 
@@ -43,12 +49,15 @@ module HebrewPainter {
 
     function textOf(line as String) as String {
         var body = bodyOf(line);
-        return isHeading(line) ? body.substring(1, body.length()) : body;
+        return isHeading(line) || isSubheading(line) ? body.substring(1, body.length()) : body;
     }
 
     function tagId(line as String) as Number {
         var chars = line.toCharArray();
-        return chars.size() > 1 && chars[0].toNumber() == TAG_MARK ? chars[1].toNumber() - FIRST_TAG_CODE : -1;
+        if (chars.size() < TAG_LENGTH || chars[0].toNumber() != TAG_MARK) {
+            return -1;
+        }
+        return (chars[1].toNumber() - FIRST_TAG_CODE) * TAG_BASE + chars[2].toNumber() - FIRST_TAG_CODE;
     }
 
     function drawRightAligned(dc as Graphics.Dc, font, metrics as Array, text as String, right as Number, y as Number) as Void {
