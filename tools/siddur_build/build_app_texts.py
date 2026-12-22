@@ -28,6 +28,7 @@ import siddur_build.stored_metrics
 import siddur_build.subheadings
 import siddur_build.yom_hashoah
 import siddur_build.source_trims
+import siddur_build.wording
 import siddur_build.text_resources
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -191,7 +192,7 @@ def no_musaf_section():
 def service_sections(parts, amida_files, afterword, section_conditions=SECTION_CONDITIONS, has_repetition=True):
     texts = {part.file_name: siddur_build.source_trims.trimmed(part.file_name, source_segments(part.file_name)) for part in parts}
     for amida_file in amida_files:
-        texts[amida_file] = own_amida_ending(texts[amida_file])
+        texts[amida_file] = own_amida_ending(siddur_build.wording.adjusted(amida_file, texts[amida_file]))
     if afterword:
         texts[amida_files[0]], texts[afterword[0]] = siddur_build.prayer_book.split_before(texts[amida_files[0]], afterword[2])
     planned = with_festival_offerings(with_conditions(texts))
