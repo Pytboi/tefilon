@@ -28,6 +28,11 @@ SECTION_CONDITIONS = {
 }
 
 PLANS = {
+    "arvit_barchu": PLAN(
+        dropped=set(),
+        inline={},
+        ranges=[("בליל ראש חודש יש הנוהגים לומר", "יהוה אלהי גדלת מאד", SHACHARIT.ROSH_CHODESH)],
+    ),
     "shacharit_amida_afterword": PLAN(
         dropped=AFTER_AMIDA_RUBRICS | {siddur_build.shacharit_sections.AMIDA_AFTERWORD_FROM},
         inline={},
