@@ -63,7 +63,12 @@ class PlaceRequest {
 
     function start() as Void {
         isSearching = true;
-        Position.enableLocationEvents(Position.LOCATION_ONE_SHOT, method(:onPosition));
+        try {
+            Position.enableLocationEvents(Position.LOCATION_ONE_SHOT, method(:onPosition));
+        } catch (error) {
+            isSearching = false;
+            SafeReturn.report(error);
+        }
     }
 
     function stop() as Void {

@@ -14,6 +14,10 @@ module ReadingPlace {
         Application.Storage.setValue(KEY_PREFIX + book.name, [line, today(), book.lineCount()]);
     }
 
+    function forget(book as TextBook) as Void {
+        Application.Storage.deleteValue(KEY_PREFIX + book.name);
+    }
+
     // The reading day ends at dawn, so arvit after midnight goes on from the same place.
     function today() as Number {
         return TodaysTimes.fixedDay(TodaysTimes.eveningDate());

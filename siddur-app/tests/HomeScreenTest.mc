@@ -20,6 +20,8 @@ function musafIsOfferedOnlyOnADayThatHasIt(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(plain[0], HomeMenu.MINCHA, "the suggested prayer is first");
     Test.assertEqualMessage(plain.indexOf(HomeMenu.MUSAF), -1, "an ordinary day");
     Test.assertEqualMessage(plain.size(), HomeMenu.TITLES.size() - 1, "all the rest, once each");
+    Test.assertMessage(!HomeMenu.hasMusaf(PrayerFlags.TUESDAY | PrayerFlags.CHANUKAH | PrayerFlags.NO_TACHANUN), "Chanukah has no musaf");
+    Test.assertMessage(HomeMenu.hasMusaf(PrayerFlags.CHOL_HAMOED_SUKKOT), "Chol Hamoed has musaf");
     Test.assertEqualMessage(newMonth.size(), HomeMenu.TITLES.size(), "Rosh Chodesh");
     return true;
 }

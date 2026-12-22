@@ -21,12 +21,16 @@ module HomeMenu {
     function entries(suggested as Number, flags as Number) as Array {
         var result = [suggested];
         for (var id = 0; id < TITLES.size(); id++) {
-            var isOffered = id != MUSAF || (flags & DAYS_WITH_MUSAF) != 0;
+            var isOffered = id != MUSAF || hasMusaf(flags);
             if (id != suggested && isOffered) {
                 result.add(id);
             }
         }
         return result;
+    }
+
+    function hasMusaf(flags as Number) as Boolean {
+        return (flags & DAYS_WITH_MUSAF) != 0;
     }
 
     function prayerAt(minutes as Number, times as Array) as Number {
@@ -101,8 +105,19 @@ class HomeDelegate extends ScrollListDelegate {
     }
 
     function onSelect() as Boolean {
-        var id = _home.chosen();
-        if (id == HomeMenu.SETTINGS) {
+        try {
+            open(_home.chosen());
+        } catch (error) {
+            SafeReturn.report(error);
+            _home.refresh();
+        }
+        return true;
+    }
+
+    private function open(id as Number) as Void {
+        if (id == HomeMenu.MUSAF && !HomeMenu.hasMusaf(PrayerDay.flags())) {
+            _home.refresh();
+        } else if (id == HomeMenu.SETTINGS) {
             var settings = new ListPickerView(Settings.labels(), 0);
             WatchUi.pushView(settings, new SettingsDelegate(settings), WatchUi.SLIDE_LEFT);
         } else if (id == HomeMenu.ZMANIM) {
@@ -112,7 +127,6 @@ class HomeDelegate extends ScrollListDelegate {
             var reader = new ReaderView(bookOf(id));
             WatchUi.pushView(reader, new ReaderDelegate(reader), WatchUi.SLIDE_LEFT);
         }
-        return true;
     }
 
     private function bookOf(id as Number) as TextBook {

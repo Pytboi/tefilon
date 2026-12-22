@@ -26,6 +26,7 @@ class ReaderView extends WatchUi.View {
     private var _font;
     private var _largeFont;
     private var _smallFont;
+    private var _safeReturn as SafeReturn = new SafeReturn();
     private var _timer as Timer.Timer or Null = null;
 
     function initialize(textBook as TextBook) {
@@ -50,6 +51,11 @@ class ReaderView extends WatchUi.View {
 
     function onHide() as Void {
         stopAuto();
+        _safeReturn.cancel();
+        if (_safeReturn.hasFailed) {
+            ReadingPlace.forget(book);
+            return;
+        }
         ReadingPlace.save(book, topLine);
         Application.Storage.setValue("scroll_mode", mode);
         Application.Storage.setValue("auto_ms", autoIntervalMs);
@@ -58,9 +64,17 @@ class ReaderView extends WatchUi.View {
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        drawHeader(dc);
-        drawContent(dc);
-        drawFooter(dc);
+        if (_safeReturn.hasFailed) {
+            return;
+        }
+        try {
+            drawHeader(dc);
+            drawContent(dc);
+            drawFooter(dc);
+        } catch (error) {
+            stopAuto();
+            _safeReturn.fail(error);
+        }
     }
 
     function scrollBy(lines as Number) as Void {
