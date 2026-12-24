@@ -43,3 +43,8 @@ def test_every_code_gets_a_glyph():
 
 def test_mark_ink_starts_at_its_own_origin():
     assert siddur_build.glyph_render.mark_glyph(_font(), "i").xoffset == 0
+
+
+def test_the_holam_is_only_a_small_dot():
+    font = siddur_build.glyph_render.load_font(siddur_build.build_app_texts.FONT_PATH, 20)
+    assert max(siddur_build.glyph_render.mark_glyph(font, "j").bitmap.size) <= 3

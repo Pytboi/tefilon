@@ -123,9 +123,21 @@ def build_font(glyphs, name, line_height):
     positions, width, height = siddur_build.bmfont.pack(glyphs, 256)
     fonts = RESOURCES / "fonts"
     fonts.mkdir(parents=True, exist_ok=True)
-    siddur_build.bmfont.atlas_image(glyphs, positions, (width, height)).save(fonts / f"{name}_0.png")
+    save_image(siddur_build.bmfont.atlas_image(glyphs, positions, (width, height)), fonts / f"{name}_0.png")
     descriptor = siddur_build.bmfont.descriptor(glyphs, positions, (width, height), line_height, line_height - 6, f"{name}_0.png")
     (fonts / f"{name}.fnt").write_text(descriptor, encoding="ascii")
+
+
+def save_image(image, path):
+    # Windows and Linux compress the same picture into different bytes, so a picture that did not change is not written again.
+    if path.exists() and _has_same_pixels(image, path):
+        return
+    image.save(path)
+
+
+def _has_same_pixels(image, path):
+    with PIL.Image.open(path) as stored:
+        return stored.mode == image.mode and stored.size == image.size and stored.tobytes() == image.tobytes()
 
 
 def fonts_xml(names):
@@ -192,7 +204,7 @@ def build_launcher_icon(glyphs):
     icon.paste((255, 255, 255, 255), ((35 - letter.bitmap.width) // 2, (35 - letter.bitmap.height) // 2), letter.bitmap.convert("L"))
     drawables = RESOURCES / "drawables"
     drawables.mkdir(parents=True, exist_ok=True)
-    icon.save(drawables / "launcher_icon.png")
+    save_image(icon, drawables / "launcher_icon.png")
     (drawables / "drawables.xml").write_text('<drawables>\n    <bitmap id="LauncherIcon" filename="launcher_icon.png"/>\n</drawables>\n', encoding="utf-8")
 
 

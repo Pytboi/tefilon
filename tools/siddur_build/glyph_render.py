@@ -18,7 +18,8 @@ PLAIN_CODES = " .,:;-()'\"?!0123456789"
 
 
 def load_font(path, size):
-    return PIL.ImageFont.truetype(path, size)
+    # The other engine is missing on some computers, and it draws the holam differently.
+    return PIL.ImageFont.truetype(path, size, layout_engine=PIL.ImageFont.Layout.BASIC)
 
 
 def letter_glyph(font, code):
